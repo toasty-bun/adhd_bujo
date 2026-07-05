@@ -1,0 +1,259 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database.dart';
+import '../../providers/collection_providers.dart';
+import '../../providers/entry_providers.dart';
+import '../../util/date_format.dart';
+import '../common/entry_actions.dart';
+import '../common/entry_actions_sheet.dart';
+
+const _durationOptions = [15, 30, 45, 60, 90, 120];
+
+class EditEntryScreen extends ConsumerStatefulWidget {
+  const EditEntryScreen({super.key, required this.entry});
+
+  final Entry entry;
+
+  @override
+  ConsumerState<EditEntryScreen> createState() => _EditEntryScreenState();
+}
+
+class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
+  late var _current = widget.entry;
+  late final _contentController =
+      TextEditingController(text: widget.entry.content);
+  late var _type = widget.entry.type;
+  DateTime? _timestamp;
+  int? _duration;
+  int? _collectionId;
+
+  static const _typeLabels = {
+    EntryType.task: 'Task',
+    EntryType.event: 'Event',
+    EntryType.note: 'Note',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _timestamp = widget.entry.timestamp;
+    _duration = widget.entry.duration;
+    _collectionId = widget.entry.collectionId;
+  }
+
+  @override
+  void dispose() {
+    _contentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDateTime() async {
+    final now = DateTime.now();
+    final initial = _timestamp ?? now;
+
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (date == null || !mounted) return;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null) return;
+
+    setState(() {
+      _timestamp = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _duration ??= 30;
+    });
+  }
+
+  void _clearTime() => setState(() => _timestamp = null);
+
+  Future<void> _save() async {
+    final content = _contentController.text.trim();
+    if (content.isEmpty) return;
+
+    final updated = _current.copyWith(
+      content: content,
+      type: _type,
+      timestamp: Value(_timestamp),
+      duration: Value(_timestamp == null ? null : _duration),
+      collectionId: Value(_collectionId),
+    );
+    await ref.read(entryRepositoryProvider).updateEntry(updated);
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _showActions() async {
+    final action = await showEntryActionsSheet(context, _current);
+    if (action == null) return;
+
+    await applyEntryAction(ref, _current, action);
+
+    if (action == EntryAction.delete) {
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+
+    final refreshed = await ref.read(entryRepositoryProvider).getById(_current.id);
+    if (refreshed != null && mounted) setState(() => _current = refreshed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timestamp = _timestamp;
+    final collectionsAsync = ref.watch(allCollectionsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Edit entry'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: 'Save',
+            onPressed: _save,
+          ),
+          IconButton(
+            icon: const Icon(Icons.more_vert),
+            tooltip: 'More actions',
+            onPressed: _showActions,
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('editEntryContentField'),
+              controller: _contentController,
+              autofocus: true,
+              maxLines: 3,
+              minLines: 1,
+              decoration: const InputDecoration(labelText: 'Content'),
+            ),
+            const SizedBox(height: 16),
+            SegmentedButton<EntryType>(
+              segments: EntryType.values
+                  .map(
+                    (type) => ButtonSegment(
+                      value: type,
+                      label: Text(_typeLabels[type]!),
+                    ),
+                  )
+                  .toList(),
+              selected: {_type},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) =>
+                  setState(() => _type = selection.first),
+            ),
+            const SizedBox(height: 16),
+            if (timestamp == null)
+              OutlinedButton.icon(
+                onPressed: _pickDateTime,
+                icon: const Icon(Icons.schedule),
+                label: const Text('Add time'),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${formatHeaderDate(timestamp)} · ${formatTime(timestamp)}',
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: 'Change time',
+                    onPressed: _pickDateTime,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: 'Remove time',
+                    onPressed: _clearTime,
+                  ),
+                ],
+              ),
+            if (timestamp != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Text('Duration'),
+                  const SizedBox(width: 12),
+                  DropdownButton<int>(
+                    value: _duration ?? 30,
+                    items: _durationOptions
+                        .map(
+                          (minutes) => DropdownMenuItem(
+                            value: minutes,
+                            child: Text('$minutes min'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _duration = value);
+                    },
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Text('Collection'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: collectionsAsync.when(
+                    data: (collections) => DropdownButton<int?>(
+                      key: const Key('collectionDropdown'),
+                      isExpanded: true,
+                      value: _collectionId,
+                      items: [
+                        const DropdownMenuItem<int?>(
+                          key: Key('collectionOption_none'),
+                          value: null,
+                          child: Text('None'),
+                        ),
+                        ...collections.map(
+                          (collection) => DropdownMenuItem<int?>(
+                            key: Key('collectionOption_${collection.id}'),
+                            value: collection.id,
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 8,
+                                  backgroundColor: Color(collection.color),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(collection.name),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _collectionId = value),
+                    ),
+                    loading: () => const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    error: (error, stackTrace) => Text('Error: $error'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
