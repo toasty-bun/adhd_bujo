@@ -78,4 +78,4 @@ jobs:
           # invocation, so variables set on one line don't persist to the
           # next (confirmed by a real failure here: $APP_ID was empty on
           # every line after the one that set it). Keep it all on one line.
-          script: APP_ID=$(grep -oP '(?<=applicationId = ")[^"]+' android/app/build.gradle.kts); echo "App ID: $APP_ID"; adb install build/app/outputs/flutter-apk/app-debug.apk; adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1; sleep 5; adb shell pidof "$APP_ID" || { echo "App did not stay running after launch; dumping logcat"; adb logcat -d; exit 1; }; echo "App launched and is still running."
+          script: 'APP_ID=$(grep -oP "(?<=applicationId = \")[^\"]+" android/app/build.gradle.kts); echo "App ID: $APP_ID"; adb install build/app/outputs/flutter-apk/app-debug.apk; adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1; sleep 5; if ! adb shell pidof "$APP_ID"; then echo "App did not stay running after launch; dumping logcat"; adb logcat -d; exit 1; fi; echo "App launched and is still running."'
