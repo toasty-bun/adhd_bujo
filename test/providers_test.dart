@@ -2,10 +2,13 @@ import 'package:adhd_bujo/data/database.dart';
 import 'package:adhd_bujo/providers/collection_providers.dart';
 import 'package:adhd_bujo/providers/database_provider.dart';
 import 'package:adhd_bujo/providers/entry_providers.dart';
+import 'package:adhd_bujo/providers/notification_providers.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes/fake_notification_service.dart';
 
 void main() {
   late ProviderContainer container;
@@ -21,6 +24,9 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(
           AppDatabase.forTesting(NativeDatabase.memory()),
+        ),
+        notificationServiceProvider.overrideWithValue(
+          FakeNotificationService(),
         ),
       ],
     );

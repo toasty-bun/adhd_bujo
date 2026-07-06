@@ -45,6 +45,10 @@ class Collections extends Table {
   /// Date-only marker of the last time a habit entry was auto-generated for
   /// this collection, so generation only ever fires once per day.
   DateTimeColumn get lastGeneratedDate => dateTime().nullable()();
+
+  /// Minutes since midnight (0-1439) for this habit's daily reminder, or
+  /// null if no reminder is set.
+  IntColumn get reminderMinutesSinceMidnight => integer().nullable()();
 }
 
 @DriftDatabase(
@@ -57,13 +61,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2) {
             await m.addColumn(collections, collections.lastGeneratedDate);
+          }
+          if (from < 3) {
+            await m.addColumn(
+              collections,
+              collections.reminderMinutesSinceMidnight,
+            );
           }
         },
         beforeOpen: (details) async {

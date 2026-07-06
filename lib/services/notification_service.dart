@@ -1,0 +1,21 @@
+/// Abstraction over platform notification scheduling, so the rest of the
+/// app (and its tests) don't depend on a real plugin/platform channel.
+abstract class NotificationService {
+  Future<void> initialize();
+
+  /// Requests notification permission from the user. Returns whether it was
+  /// granted. Platforms without an explicit runtime permission model (e.g.
+  /// Windows) should just return true.
+  Future<bool> requestPermission();
+
+  /// Schedules (or reschedules, if [id] was already used) a daily reminder.
+  Future<void> scheduleDailyReminder({
+    required int id,
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  });
+
+  Future<void> cancelReminder(int id);
+}

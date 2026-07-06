@@ -76,6 +76,17 @@ class $CollectionsTable extends Collections
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _reminderMinutesSinceMidnightMeta =
+      const VerificationMeta('reminderMinutesSinceMidnight');
+  @override
+  late final GeneratedColumn<int> reminderMinutesSinceMidnight =
+      GeneratedColumn<int>(
+        'reminder_minutes_since_midnight',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -84,6 +95,7 @@ class $CollectionsTable extends Collections
     templateType,
     createdAt,
     lastGeneratedDate,
+    reminderMinutesSinceMidnight,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -131,6 +143,15 @@ class $CollectionsTable extends Collections
         ),
       );
     }
+    if (data.containsKey('reminder_minutes_since_midnight')) {
+      context.handle(
+        _reminderMinutesSinceMidnightMeta,
+        reminderMinutesSinceMidnight.isAcceptableOrUnknown(
+          data['reminder_minutes_since_midnight']!,
+          _reminderMinutesSinceMidnightMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -166,6 +187,10 @@ class $CollectionsTable extends Collections
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_generated_date'],
       ),
+      reminderMinutesSinceMidnight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes_since_midnight'],
+      ),
     );
   }
 
@@ -190,6 +215,10 @@ class Collection extends DataClass implements Insertable<Collection> {
   /// Date-only marker of the last time a habit entry was auto-generated for
   /// this collection, so generation only ever fires once per day.
   final DateTime? lastGeneratedDate;
+
+  /// Minutes since midnight (0-1439) for this habit's daily reminder, or
+  /// null if no reminder is set.
+  final int? reminderMinutesSinceMidnight;
   const Collection({
     required this.id,
     required this.name,
@@ -197,6 +226,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     required this.templateType,
     required this.createdAt,
     this.lastGeneratedDate,
+    this.reminderMinutesSinceMidnight,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -213,6 +243,11 @@ class Collection extends DataClass implements Insertable<Collection> {
     if (!nullToAbsent || lastGeneratedDate != null) {
       map['last_generated_date'] = Variable<DateTime>(lastGeneratedDate);
     }
+    if (!nullToAbsent || reminderMinutesSinceMidnight != null) {
+      map['reminder_minutes_since_midnight'] = Variable<int>(
+        reminderMinutesSinceMidnight,
+      );
+    }
     return map;
   }
 
@@ -226,6 +261,10 @@ class Collection extends DataClass implements Insertable<Collection> {
       lastGeneratedDate: lastGeneratedDate == null && nullToAbsent
           ? const Value.absent()
           : Value(lastGeneratedDate),
+      reminderMinutesSinceMidnight:
+          reminderMinutesSinceMidnight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderMinutesSinceMidnight),
     );
   }
 
@@ -245,6 +284,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       lastGeneratedDate: serializer.fromJson<DateTime?>(
         json['lastGeneratedDate'],
       ),
+      reminderMinutesSinceMidnight: serializer.fromJson<int?>(
+        json['reminderMinutesSinceMidnight'],
+      ),
     );
   }
   @override
@@ -259,6 +301,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'lastGeneratedDate': serializer.toJson<DateTime?>(lastGeneratedDate),
+      'reminderMinutesSinceMidnight': serializer.toJson<int?>(
+        reminderMinutesSinceMidnight,
+      ),
     };
   }
 
@@ -269,6 +314,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     CollectionTemplateType? templateType,
     DateTime? createdAt,
     Value<DateTime?> lastGeneratedDate = const Value.absent(),
+    Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
   }) => Collection(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -278,6 +324,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     lastGeneratedDate: lastGeneratedDate.present
         ? lastGeneratedDate.value
         : this.lastGeneratedDate,
+    reminderMinutesSinceMidnight: reminderMinutesSinceMidnight.present
+        ? reminderMinutesSinceMidnight.value
+        : this.reminderMinutesSinceMidnight,
   );
   Collection copyWithCompanion(CollectionsCompanion data) {
     return Collection(
@@ -291,6 +340,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       lastGeneratedDate: data.lastGeneratedDate.present
           ? data.lastGeneratedDate.value
           : this.lastGeneratedDate,
+      reminderMinutesSinceMidnight: data.reminderMinutesSinceMidnight.present
+          ? data.reminderMinutesSinceMidnight.value
+          : this.reminderMinutesSinceMidnight,
     );
   }
 
@@ -302,14 +354,22 @@ class Collection extends DataClass implements Insertable<Collection> {
           ..write('color: $color, ')
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
-          ..write('lastGeneratedDate: $lastGeneratedDate')
+          ..write('lastGeneratedDate: $lastGeneratedDate, ')
+          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, color, templateType, createdAt, lastGeneratedDate);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    color,
+    templateType,
+    createdAt,
+    lastGeneratedDate,
+    reminderMinutesSinceMidnight,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -319,7 +379,9 @@ class Collection extends DataClass implements Insertable<Collection> {
           other.color == this.color &&
           other.templateType == this.templateType &&
           other.createdAt == this.createdAt &&
-          other.lastGeneratedDate == this.lastGeneratedDate);
+          other.lastGeneratedDate == this.lastGeneratedDate &&
+          other.reminderMinutesSinceMidnight ==
+              this.reminderMinutesSinceMidnight);
 }
 
 class CollectionsCompanion extends UpdateCompanion<Collection> {
@@ -329,6 +391,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
   final Value<CollectionTemplateType> templateType;
   final Value<DateTime> createdAt;
   final Value<DateTime?> lastGeneratedDate;
+  final Value<int?> reminderMinutesSinceMidnight;
   const CollectionsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -336,6 +399,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.templateType = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
+    this.reminderMinutesSinceMidnight = const Value.absent(),
   });
   CollectionsCompanion.insert({
     this.id = const Value.absent(),
@@ -344,6 +408,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     required CollectionTemplateType templateType,
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
+    this.reminderMinutesSinceMidnight = const Value.absent(),
   }) : name = Value(name),
        color = Value(color),
        templateType = Value(templateType);
@@ -354,6 +419,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Expression<int>? templateType,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? lastGeneratedDate,
+    Expression<int>? reminderMinutesSinceMidnight,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -362,6 +428,8 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       if (templateType != null) 'template_type': templateType,
       if (createdAt != null) 'created_at': createdAt,
       if (lastGeneratedDate != null) 'last_generated_date': lastGeneratedDate,
+      if (reminderMinutesSinceMidnight != null)
+        'reminder_minutes_since_midnight': reminderMinutesSinceMidnight,
     });
   }
 
@@ -372,6 +440,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Value<CollectionTemplateType>? templateType,
     Value<DateTime>? createdAt,
     Value<DateTime?>? lastGeneratedDate,
+    Value<int?>? reminderMinutesSinceMidnight,
   }) {
     return CollectionsCompanion(
       id: id ?? this.id,
@@ -380,6 +449,8 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       templateType: templateType ?? this.templateType,
       createdAt: createdAt ?? this.createdAt,
       lastGeneratedDate: lastGeneratedDate ?? this.lastGeneratedDate,
+      reminderMinutesSinceMidnight:
+          reminderMinutesSinceMidnight ?? this.reminderMinutesSinceMidnight,
     );
   }
 
@@ -406,6 +477,11 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     if (lastGeneratedDate.present) {
       map['last_generated_date'] = Variable<DateTime>(lastGeneratedDate.value);
     }
+    if (reminderMinutesSinceMidnight.present) {
+      map['reminder_minutes_since_midnight'] = Variable<int>(
+        reminderMinutesSinceMidnight.value,
+      );
+    }
     return map;
   }
 
@@ -417,7 +493,8 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
           ..write('color: $color, ')
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
-          ..write('lastGeneratedDate: $lastGeneratedDate')
+          ..write('lastGeneratedDate: $lastGeneratedDate, ')
+          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
           ..write(')'))
         .toString();
   }
@@ -972,6 +1049,7 @@ typedef $$CollectionsTableCreateCompanionBuilder =
       required CollectionTemplateType templateType,
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
+      Value<int?> reminderMinutesSinceMidnight,
     });
 typedef $$CollectionsTableUpdateCompanionBuilder =
     CollectionsCompanion Function({
@@ -981,6 +1059,7 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
       Value<CollectionTemplateType> templateType,
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
+      Value<int?> reminderMinutesSinceMidnight,
     });
 
 final class $$CollectionsTableReferences
@@ -1051,6 +1130,11 @@ class $$CollectionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get reminderMinutesSinceMidnight => $composableBuilder(
+    column: $table.reminderMinutesSinceMidnight,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> entriesRefs(
     Expression<bool> Function($$EntriesTableFilterComposer f) f,
   ) {
@@ -1115,6 +1199,11 @@ class $$CollectionsTableOrderingComposer
     column: $table.lastGeneratedDate,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get reminderMinutesSinceMidnight => $composableBuilder(
+    column: $table.reminderMinutesSinceMidnight,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CollectionsTableAnnotationComposer
@@ -1146,6 +1235,11 @@ class $$CollectionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastGeneratedDate => $composableBuilder(
     column: $table.lastGeneratedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinutesSinceMidnight => $composableBuilder(
+    column: $table.reminderMinutesSinceMidnight,
     builder: (column) => column,
   );
 
@@ -1210,6 +1304,7 @@ class $$CollectionsTableTableManager
                     const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
+                Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
               }) => CollectionsCompanion(
                 id: id,
                 name: name,
@@ -1217,6 +1312,7 @@ class $$CollectionsTableTableManager
                 templateType: templateType,
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
+                reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
               ),
           createCompanionCallback:
               ({
@@ -1226,6 +1322,7 @@ class $$CollectionsTableTableManager
                 required CollectionTemplateType templateType,
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
+                Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
               }) => CollectionsCompanion.insert(
                 id: id,
                 name: name,
@@ -1233,6 +1330,7 @@ class $$CollectionsTableTableManager
                 templateType: templateType,
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
+                reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
               ),
           withReferenceMapper: (p0) => p0
               .map(

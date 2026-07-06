@@ -4,11 +4,13 @@ import '../data/database.dart';
 import '../data/repositories/collection_repository.dart';
 import 'database_provider.dart';
 import 'entry_providers.dart';
+import 'notification_providers.dart';
 
 final collectionRepositoryProvider = Provider<CollectionRepository>((ref) {
   return CollectionRepository(
     ref.watch(databaseProvider),
     ref.watch(entryRepositoryProvider),
+    ref.watch(notificationServiceProvider),
   );
 });
 

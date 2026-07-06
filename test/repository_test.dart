@@ -4,6 +4,8 @@ import 'package:adhd_bujo/data/repositories/entry_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes/fake_notification_service.dart';
+
 void main() {
   late AppDatabase db;
   late EntryRepository entries;
@@ -12,7 +14,7 @@ void main() {
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     entries = EntryRepository(db);
-    collections = CollectionRepository(db, entries);
+    collections = CollectionRepository(db, entries, FakeNotificationService());
   });
 
   tearDown(() async {
