@@ -6,6 +6,7 @@ import '../../util/date_format.dart';
 import '../common/entry_actions.dart';
 import '../common/quick_add_bar.dart';
 import '../common/visible_entries.dart';
+import '../search/search_screen.dart';
 import 'widgets/entry_tile.dart';
 
 class RapidLogScreen extends ConsumerWidget {
@@ -16,7 +17,19 @@ class RapidLogScreen extends ConsumerWidget {
     final entriesAsync = ref.watch(allEntriesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(formatHeaderDate(DateTime.now()))),
+      appBar: AppBar(
+        title: Text(formatHeaderDate(DateTime.now())),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: 'Search entries',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchScreen()),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
