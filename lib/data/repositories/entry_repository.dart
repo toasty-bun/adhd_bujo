@@ -66,6 +66,26 @@ class EntryRepository {
     );
   }
 
+  /// Gives an entry a time on the timeline. Its day becomes [time]'s day, so
+  /// any separately planned day is cleared. The entry keeps its duration, or
+  /// gets [defaultDuration] minutes if it had none.
+  Future<void> scheduleAt(
+    int id,
+    DateTime time, {
+    int defaultDuration = 30,
+  }) async {
+    final entry = await _dao.getById(id);
+    if (entry == null) throw StateError('Entry $id does not exist');
+
+    await _dao.updateEntry(
+      entry.copyWith(
+        timestamp: Value(time),
+        plannedDate: const Value(null),
+        duration: Value(entry.duration ?? defaultDuration),
+      ),
+    );
+  }
+
   Future<int> deleteEntry(int id) => _dao.deleteEntry(id);
 
   /// Drops the still-open task entries named [content] in [collectionId] that

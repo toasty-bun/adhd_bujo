@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../util/date_format.dart';
 import 'widgets/timeline_grid.dart';
+import 'widgets/unscheduled_panel.dart';
 
 class TimelineScreen extends StatefulWidget {
   const TimelineScreen({super.key});
@@ -66,8 +67,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
         ],
       ),
-      // Keyed by day so each day starts at its own sensible scroll position.
-      body: TimelineGrid(key: ValueKey(day), day: day),
+      body: Column(
+        children: [
+          // Past days are a record; only today and later take new times.
+          if (!day.isBefore(_today)) UnscheduledPanel(day: day),
+          Expanded(
+            // Keyed by day so each day starts at its own scroll position.
+            child: TimelineGrid(key: ValueKey(day), day: day),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -23,6 +23,9 @@ account, no server and no network access.
   Tap an empty slot to schedule something. Overlapping entries sit side by
   side, and on today a line marks the current time. The same day navigation
   as Today: arrows, a date picker, and jump-to-today.
+  Above the grid, a *Not scheduled* list shows the day's open tasks that have
+  no time yet (for today and future days); tap the clock on one to give it a
+  slot.
 - **Collections** – group entries. A *habit* collection creates its task for
   you each day, shows a streak and a history grid, and can have a daily
   reminder. A missed day is not back-filled; yesterday's unfinished habit task

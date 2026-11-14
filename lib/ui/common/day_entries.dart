@@ -33,6 +33,19 @@ List<Entry> entriesForDayView(
     });
 }
 
+/// Open tasks that belong to [day] but have no time yet: the day's to-dos
+/// waiting to be given a slot. Oldest first.
+List<Entry> unscheduledTasksFor(List<Entry> entries, DateTime day) {
+  return entries
+      .where((e) =>
+          e.type == EntryType.task &&
+          e.status == EntryStatus.open &&
+          e.timestamp == null &&
+          isSameDay(entryDay(e), day))
+      .toList()
+    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+}
+
 /// Open tasks from days before [day]: the ones waiting for the migrate-or-drop
 /// decision. Oldest first.
 List<Entry> unfinishedBefore(List<Entry> entries, DateTime day) {
