@@ -36,6 +36,19 @@ class EntryRepository {
 
   Future<int> deleteEntry(int id) => _dao.deleteEntry(id);
 
+  /// Drops the still-open task entries named [content] in [collectionId] that
+  /// were created before [before]. Returns how many were dropped.
+  Future<int> dropStaleOpenTasks({
+    required int collectionId,
+    required String content,
+    required DateTime before,
+  }) =>
+      _dao.dropOpenTasksCreatedBefore(
+        collectionId: collectionId,
+        content: content,
+        before: before,
+      );
+
   /// Marks [id] as migrated and creates a new open entry carrying over its
   /// content, type and collection, per the bullet journal migration ritual.
   Future<int> migrateEntry(int id, {DateTime? newTimestamp}) {

@@ -14,12 +14,15 @@ class CollectionRepository {
   CollectionRepository(
     AppDatabase db,
     this._entryRepository,
-    this._notificationService,
-  ) : _dao = db.collectionsDao;
+    this._notificationService, {
+    DateTime Function()? clock,
+  })  : _dao = db.collectionsDao,
+        _clock = clock ?? DateTime.now;
 
   final CollectionsDao _dao;
   final EntryRepository _entryRepository;
   final NotificationService _notificationService;
+  final DateTime Function() _clock;
 
   Future<int> createCollection({
     required String name,
@@ -55,8 +58,13 @@ class CollectionRepository {
   Stream<List<Collection>> watchAll() => _dao.watchAll();
 
   /// Generates today's task for every habit collection that hasn't already
-  /// had one generated today. Safe to call repeatedly (e.g. on every app
-  /// launch) — collections that are already up to date are skipped.
+  /// had one generated today. Safe to call repeatedly (on launch, on resume,
+  /// and at midnight) — collections that are already up to date are skipped.
+  ///
+  /// Missed days are not back-filled: a habit skipped for a week gets one
+  /// task for today, not seven stale ones (the streak view already shows the
+  /// gap). Any earlier still-open task for the habit is dropped so unfinished
+  /// days don't pile up in the log.
   Future<void> generateDueHabitEntries() async {
     final collections = await _dao.getAll();
     for (final collection in collections) {
@@ -130,9 +138,15 @@ class CollectionRepository {
   }
 
   Future<void> _generateEntryIfDue(Collection collection) async {
-    final today = dateOnly(DateTime.now());
+    final today = dateOnly(_clock());
     final last = collection.lastGeneratedDate;
     if (last != null && isSameDay(last, today)) return;
+
+    await _entryRepository.dropStaleOpenTasks(
+      collectionId: collection.id,
+      content: collection.name,
+      before: today,
+    );
 
     await _entryRepository.createEntry(
       content: collection.name,
