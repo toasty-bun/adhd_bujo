@@ -20,6 +20,9 @@ account, no server and no network access.
     to a later day (an entry with a scheduled time keeps its time of day).
     Unlike *Migrate*, it leaves no migrated copy behind.
 - **Timeline** – a day grid for entries with a scheduled time and duration.
+  Tap an empty slot to schedule something. Overlapping entries sit side by
+  side, and on today a line marks the current time. The same day navigation
+  as Today: arrows, a date picker, and jump-to-today.
 - **Collections** – group entries. A *habit* collection creates its task for
   you each day, shows a streak and a history grid, and can have a daily
   reminder. A missed day is not back-filled; yesterday's unfinished habit task

@@ -11,12 +11,14 @@ class TimelineEntryBlock extends ConsumerWidget {
     super.key,
     required this.entry,
     required this.left,
+    required this.width,
     required this.top,
     required this.height,
   });
 
   final Entry entry;
   final double left;
+  final double width;
   final double top;
   final double height;
 
@@ -39,7 +41,7 @@ class TimelineEntryBlock extends ConsumerWidget {
     return Positioned(
       top: top,
       left: left,
-      right: 8,
+      width: width,
       height: height,
       child: Opacity(
         opacity: faded ? 0.6 : 1,

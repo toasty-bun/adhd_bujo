@@ -1,19 +1,31 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../providers/entry_providers.dart';
 import '../../../util/date_format.dart';
+import '../timeline_layout.dart';
 import 'schedule_entry_sheet.dart';
 import 'timeline_entry_block.dart';
 
-const _startHour = 0;
-const _endHour = 24;
 const _hourHeight = 64.0;
 const _labelWidth = 56.0;
+const _rightMargin = 8.0;
+const _columnGap = 2.0;
 const _minBlockHeight = 28.0;
+const _dayHeight = 24 * _hourHeight;
+
+/// Room below midnight so a block that starts late in the evening, or runs
+/// long, isn't cut off at the edge of the grid.
+const _bottomPadding = 40.0;
 
 /// A scrollable day timeline. [day] must already be date-only (midnight),
 /// see [dateOnly].
+///
+/// Overlapping entries sit side by side. On today a line marks the current
+/// time. It opens scrolled to about an hour before now (today), the first
+/// entry (other days with entries), or 7 AM.
 class TimelineGrid extends ConsumerStatefulWidget {
   const TimelineGrid({super.key, required this.day});
 
@@ -24,34 +36,75 @@ class TimelineGrid extends ConsumerStatefulWidget {
 }
 
 class _TimelineGridState extends ConsumerState<TimelineGrid> {
-  late final _scrollController =
-      ScrollController(initialScrollOffset: 7 * _hourHeight);
+  final _scrollController = ScrollController();
+  var _didInitialScroll = false;
+  late var _now = DateTime.now();
+  Timer? _clockTimer;
+
+  bool get _isToday => isSameDay(widget.day, _now);
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleClockTick();
+  }
 
   @override
   void dispose() {
+    _clockTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
-  double _topFor(DateTime timestamp) {
-    final minutesFromStart = (timestamp.hour - _startHour) * 60 + timestamp.minute;
-    return minutesFromStart / 60 * _hourHeight;
+  /// Wakes up at each minute boundary so the now-line keeps moving.
+  void _scheduleClockTick() {
+    final now = DateTime.now();
+    final nextMinute = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute + 1,
+    );
+    _clockTimer = Timer(nextMinute.difference(now), () {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      _scheduleClockTick();
+    });
   }
 
-  double _heightFor(int? duration) {
-    final minutes = duration ?? 30;
-    return (minutes / 60 * _hourHeight).clamp(_minBlockHeight, double.infinity);
+  double _topFor(int minutes) => minutes / 60 * _hourHeight;
+
+  double _heightFor(PlacedEntry placed) {
+    final height = _topFor(placed.endMinutes) - _topFor(placed.startMinutes);
+    final wanted = height < _minBlockHeight ? _minBlockHeight : height;
+    final room = _dayHeight + _bottomPadding - _topFor(placed.startMinutes);
+    return wanted > room ? room : wanted;
   }
 
-  DateTime _timeFromLocalY(double localY) {
-    final totalMinutes = localY / _hourHeight * 60;
-    final snapped = (totalMinutes / 15).round() * 15;
-    return DateTime(
-      widget.day.year,
-      widget.day.month,
-      widget.day.day,
-      _startHour,
-    ).add(Duration(minutes: snapped));
+  /// Scrolls once, after the first data arrives, to where the user most
+  /// likely wants to look.
+  void _scrollToStartingPoint(List<PlacedEntry> placed) {
+    if (_didInitialScroll) return;
+    _didInitialScroll = true;
+
+    final double target;
+    if (_isToday) {
+      target = _topFor(_now.hour * 60 + _now.minute) - _hourHeight;
+    } else if (placed.isNotEmpty) {
+      final first = placed
+          .map((p) => p.startMinutes)
+          .reduce((a, b) => a < b ? a : b);
+      target = _topFor(first) - _hourHeight;
+    } else {
+      target = 7 * _hourHeight;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final max = _scrollController.position.maxScrollExtent;
+      _scrollController.jumpTo(target.clamp(0.0, max));
+    });
   }
 
   @override
@@ -60,65 +113,112 @@ class _TimelineGridState extends ConsumerState<TimelineGrid> {
 
     return entriesAsync.when(
       data: (entries) {
-        const totalHeight = (_endHour - _startHour) * _hourHeight;
+        final placed = layoutDayEntries(entries);
+        _scrollToStartingPoint(placed);
         return SingleChildScrollView(
           controller: _scrollController,
           child: SizedBox(
-            height: totalHeight,
-            child: Stack(
-              children: [
-                for (var hour = _startHour; hour < _endHour; hour++)
-                  Positioned(
-                    top: (hour - _startHour) * _hourHeight,
-                    left: 0,
-                    right: 0,
-                    height: _hourHeight,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: Theme.of(context).dividerColor),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 4, top: 2),
-                        child: SizedBox(
-                          width: _labelWidth - 4,
-                          child: Text(
-                            formatHourLabel(hour),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  top: 0,
-                  left: _labelWidth,
-                  right: 0,
-                  bottom: 0,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) {
-                      final time = _timeFromLocalY(details.localPosition.dy);
-                      showScheduleEntrySheet(context, ref, time);
-                    },
-                  ),
-                ),
-                for (final entry in entries)
-                  if (entry.timestamp != null)
-                    TimelineEntryBlock(
-                      entry: entry,
-                      left: _labelWidth,
-                      top: _topFor(entry.timestamp!),
-                      height: _heightFor(entry.duration),
-                    ),
-              ],
-            ),
+            height: _dayHeight + _bottomPadding,
+            child: _buildGrid(context, placed),
           ),
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stackTrace) => Center(child: Text('Error: $error')),
+    );
+  }
+
+  Widget _buildGrid(BuildContext context, List<PlacedEntry> placed) {
+    final theme = Theme.of(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth - _labelWidth - _rightMargin;
+
+        return Stack(
+          children: [
+            for (var hour = 0; hour < 24; hour++)
+              Positioned(
+                top: hour * _hourHeight,
+                left: 0,
+                right: 0,
+                height: _hourHeight,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: theme.dividerColor),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 2),
+                    child: SizedBox(
+                      width: _labelWidth - 4,
+                      child: Text(
+                        formatHourLabel(hour),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              top: 0,
+              left: _labelWidth,
+              right: 0,
+              bottom: 0,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  final time = timeForTap(
+                    widget.day,
+                    details.localPosition.dy,
+                    hourHeight: _hourHeight,
+                  );
+                  showScheduleEntrySheet(context, ref, time);
+                },
+              ),
+            ),
+            for (final p in placed) _block(p, available),
+            if (_isToday) _nowLine(theme),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _block(PlacedEntry p, double available) {
+    final columnWidth = available / p.columns;
+    return TimelineEntryBlock(
+      key: ValueKey(p.entry.id),
+      entry: p.entry,
+      left: _labelWidth + p.column * columnWidth,
+      width: columnWidth - (p.column == p.columns - 1 ? 0 : _columnGap),
+      top: _topFor(p.startMinutes),
+      height: _heightFor(p),
+    );
+  }
+
+  Widget _nowLine(ThemeData theme) {
+    final color = theme.colorScheme.error;
+    return Positioned(
+      key: const Key('timelineNowLine'),
+      top: _topFor(_now.hour * 60 + _now.minute) - 4,
+      left: _labelWidth - 5,
+      right: 0,
+      height: 8,
+      // Purely a marker: taps pass through to the grid underneath.
+      child: IgnorePointer(
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            Expanded(child: Container(height: 2, color: color)),
+          ],
+        ),
+      ),
     );
   }
 }
