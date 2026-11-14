@@ -24,6 +24,11 @@ Future<EntryAction?> showEntryActionsSheet(BuildContext context, Entry entry) {
               title: const Text('Migrate'),
               onTap: () => Navigator.pop(context, EntryAction.migrate),
             ),
+            if (canMoveToDay(entry))
+              ListTile(
+                title: const Text('Move to day…'),
+                onTap: () => Navigator.pop(context, EntryAction.moveToDay),
+              ),
             ListTile(
               title: const Text('Drop'),
               onTap: () => Navigator.pop(context, EntryAction.drop),

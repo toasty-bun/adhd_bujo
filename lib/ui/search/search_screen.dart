@@ -102,7 +102,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     return EntryTile(
                       entry: entry,
                       onAction: (action) =>
-                          applyEntryAction(ref, entry, action),
+                          applyEntryAction(context, ref, entry, action),
                     );
                   },
                 );

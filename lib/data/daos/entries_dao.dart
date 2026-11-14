@@ -19,7 +19,8 @@ class EntriesDao extends DatabaseAccessor<AppDatabase>
           .write(EntriesCompanion(status: Value(status)));
 
   /// Marks as dropped every still-open task in [collectionId] with exactly
-  /// [content] that was created before [before].
+  /// [content] that was created before [before]. A task that has since been
+  /// scheduled or planned for [before] or later is left alone.
   Future<int> dropOpenTasksCreatedBefore({
     required int collectionId,
     required String content,
@@ -32,7 +33,11 @@ class EntriesDao extends DatabaseAccessor<AppDatabase>
                   e.content.equals(content) &
                   e.type.equalsValue(EntryType.task) &
                   e.status.equalsValue(EntryStatus.open) &
-                  e.createdAt.isSmallerThanValue(before),
+                  e.createdAt.isSmallerThanValue(before) &
+                  (e.plannedDate.isNull() |
+                      e.plannedDate.isSmallerThanValue(before)) &
+                  (e.timestamp.isNull() |
+                      e.timestamp.isSmallerThanValue(before)),
             ))
           .write(const EntriesCompanion(status: Value(EntryStatus.dropped)));
 

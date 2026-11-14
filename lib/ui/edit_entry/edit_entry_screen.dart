@@ -113,9 +113,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
 
   Future<void> _showActions() async {
     final action = await showEntryActionsSheet(context, _current);
-    if (action == null) return;
+    if (action == null || !mounted) return;
 
-    await applyEntryAction(ref, _current, action);
+    await applyEntryAction(context, ref, _current, action);
 
     if (action == EntryAction.delete) {
       if (mounted) Navigator.pop(context);
@@ -123,7 +123,15 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     }
 
     final refreshed = await ref.read(entryRepositoryProvider).getById(_current.id);
-    if (refreshed != null && mounted) setState(() => _current = refreshed);
+    if (refreshed == null || !mounted) return;
+    setState(() {
+      _current = refreshed;
+      if (action == EntryAction.moveToDay) {
+        // Pick up the new day so saving doesn't move the entry back.
+        _timestamp = refreshed.timestamp;
+        _plannedDate = refreshed.plannedDate;
+      }
+    });
   }
 
   @override

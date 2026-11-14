@@ -54,7 +54,9 @@ class TimelineEntryBlock extends ConsumerWidget {
             ),
             onLongPress: () async {
               final action = await showEntryActionsSheet(context, entry);
-              if (action != null) await applyEntryAction(ref, entry, action);
+              if (action != null && context.mounted) {
+                await applyEntryAction(context, ref, entry, action);
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

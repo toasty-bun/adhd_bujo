@@ -88,7 +88,7 @@ class CollectionDetailScreen extends ConsumerWidget {
                     return EntryTile(
                       entry: entry,
                       onAction: (action) =>
-                          applyEntryAction(ref, entry, action),
+                          applyEntryAction(context, ref, entry, action),
                     );
                   },
                 );

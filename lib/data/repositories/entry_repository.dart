@@ -37,6 +37,35 @@ class EntryRepository {
 
   Future<bool> updateEntry(Entry entry) => _dao.updateEntry(entry);
 
+  /// Moves an entry to [day], keeping it the same entry (unlike migrating,
+  /// which leaves a migrated original behind).
+  ///
+  /// An entry with a scheduled time keeps its time of day on the new date;
+  /// one without is planned for [day].
+  Future<void> moveToDay(int id, DateTime day) async {
+    final entry = await _dao.getById(id);
+    if (entry == null) throw StateError('Entry $id does not exist');
+
+    final target = dateOnly(day);
+    final timestamp = entry.timestamp;
+    await _dao.updateEntry(
+      timestamp == null
+          ? entry.copyWith(plannedDate: Value(target))
+          : entry.copyWith(
+              timestamp: Value(
+                DateTime(
+                  target.year,
+                  target.month,
+                  target.day,
+                  timestamp.hour,
+                  timestamp.minute,
+                ),
+              ),
+              plannedDate: const Value(null),
+            ),
+    );
+  }
+
   Future<int> deleteEntry(int id) => _dao.deleteEntry(id);
 
   /// Drops the still-open task entries named [content] in [collectionId] that

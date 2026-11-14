@@ -127,7 +127,7 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
 
     Widget tile(Entry entry) => EntryTile(
           entry: entry,
-          onAction: (action) => applyEntryAction(ref, entry, action),
+          onAction: (action) => applyEntryAction(context, ref, entry, action),
         );
 
     return ListView(

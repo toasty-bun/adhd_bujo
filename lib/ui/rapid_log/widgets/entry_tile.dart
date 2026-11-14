@@ -79,6 +79,11 @@ class EntryTile extends StatelessWidget {
             value: EntryAction.migrate,
             child: Text('Migrate'),
           ),
+          if (canMoveToDay(entry))
+            const PopupMenuItem(
+              value: EntryAction.moveToDay,
+              child: Text('Move to day…'),
+            ),
           const PopupMenuItem(value: EntryAction.drop, child: Text('Drop')),
           const PopupMenuItem(
             value: EntryAction.delete,

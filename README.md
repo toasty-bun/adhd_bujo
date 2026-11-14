@@ -16,6 +16,9 @@ account, no server and no network access.
     visible, after the open and done ones.
   - On a future day, quick-add *plans* the entry for that day. It shows up
     when the day arrives, not before.
+  - An open entry's menu has **Move to day…**, which moves that same entry
+    to a later day (an entry with a scheduled time keeps its time of day).
+    Unlike *Migrate*, it leaves no migrated copy behind.
 - **Timeline** – a day grid for entries with a scheduled time and duration.
 - **Collections** – group entries. A *habit* collection creates its task for
   you each day, shows a streak and a history grid, and can have a daily
