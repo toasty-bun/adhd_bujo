@@ -25,7 +25,8 @@ const _bottomPadding = 40.0;
 ///
 /// Overlapping entries sit side by side. On today a line marks the current
 /// time. It opens scrolled to about an hour before now (today), the first
-/// entry (other days with entries), or 7 AM.
+/// entry (other days with entries), or 7 AM. When a single entry is added or
+/// given a new time and ends up off screen, the grid scrolls to it.
 class TimelineGrid extends ConsumerStatefulWidget {
   const TimelineGrid({super.key, required this.day});
 
@@ -38,6 +39,10 @@ class TimelineGrid extends ConsumerStatefulWidget {
 class _TimelineGridState extends ConsumerState<TimelineGrid> {
   final _scrollController = ScrollController();
   var _didInitialScroll = false;
+
+  /// Each entry's time as of the last build, to notice what changed. Null
+  /// until the first data arrives, so opening a day never counts as a change.
+  Map<int, DateTime>? _knownTimes;
   late var _now = DateTime.now();
   Timer? _clockTimer;
 
@@ -107,6 +112,47 @@ class _TimelineGridState extends ConsumerState<TimelineGrid> {
     });
   }
 
+  /// If exactly one entry was added or moved since the last build, makes sure
+  /// it can be seen. Several at once (a restore, say) have no single place to
+  /// look, and unchanged times (marking something done) never scroll.
+  void _revealChanged(List<PlacedEntry> placed) {
+    final known = _knownTimes;
+    _knownTimes = {
+      for (final p in placed) p.entry.id: p.entry.timestamp!,
+    };
+    if (known == null) return;
+
+    final changed = [
+      for (final p in placed)
+        if (known[p.entry.id] != p.entry.timestamp) p,
+    ];
+    if (changed.length != 1) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(changed.single));
+  }
+
+  void _reveal(PlacedEntry placed) {
+    if (!mounted || !_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    final top = _topFor(placed.startMinutes);
+    final shown = _heightFor(placed);
+    final bottom =
+        top + (shown < position.viewportDimension ? shown : position.viewportDimension);
+    final visible =
+        top >= position.pixels &&
+        bottom <= position.pixels + position.viewportDimension;
+    if (visible) return;
+
+    // Leave an hour of context above it.
+    final target = (top - _hourHeight).clamp(0.0, position.maxScrollExtent);
+    _scrollController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final entriesAsync = ref.watch(entriesForDayProvider(widget.day));
@@ -115,6 +161,7 @@ class _TimelineGridState extends ConsumerState<TimelineGrid> {
       data: (entries) {
         final placed = layoutDayEntries(entries);
         _scrollToStartingPoint(placed);
+        _revealChanged(placed);
         return SingleChildScrollView(
           controller: _scrollController,
           child: SizedBox(
