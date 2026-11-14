@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../collections/collections_screen.dart';
 import '../rapid_log/rapid_log_screen.dart';

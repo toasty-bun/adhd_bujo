@@ -7,7 +7,7 @@ import 'package:adhd_bujo/ui/common/day_entries.dart';
 import 'package:adhd_bujo/util/date_format.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
