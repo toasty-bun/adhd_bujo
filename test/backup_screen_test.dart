@@ -13,12 +13,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes/fake_backup_files.dart';
+import 'fakes/in_memory_backup_archive.dart';
 import 'fakes/fake_notification_service.dart';
 
 void main() {
   late AppDatabase db;
   late EntryRepository entries;
   late FakeBackupFiles files;
+  late InMemoryBackupArchive archive;
 
   setUpAll(() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -28,6 +30,7 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     entries = EntryRepository(db);
     files = FakeBackupFiles();
+    archive = InMemoryBackupArchive();
   });
 
   /// A backup file containing [titles] as tasks, made on a throwaway database.
@@ -56,6 +59,7 @@ void main() {
             FakeNotificationService(),
           ),
           backupFilesProvider.overrideWithValue(files),
+          backupArchiveProvider.overrideWithValue(archive),
         ],
         child: const BujoApp(),
       ),
@@ -180,6 +184,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Replace everything?'), findsNothing);
+
+    await disposeApp(tester);
+  });
+
+  testWidgets('a restore saves the current data and lists it for undo', (
+    tester,
+  ) async {
+    await entries.createEntry(content: 'Current entry', type: EntryType.task);
+    files.pickResult = await backupWith(['From backup']);
+    await openBackupScreen(tester);
+    expect(find.text('No automatic backups yet.'), findsOneWidget);
+
+    await tester.tap(find.text('Restore from backup'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('saved as a backup first'), findsOneWidget);
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No automatic backups yet.'), findsNothing);
+    expect(find.textContaining('Before a restore'), findsOneWidget);
+
+    // Tapping it restores the entry that was replaced.
+    await tester.tap(find.textContaining('Before a restore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+
+    expect((await db.select(db.entries).get()).map((e) => e.content), [
+      'Current entry',
+    ]);
+
+    await disposeApp(tester);
+  });
+
+  testWidgets('daily backups are listed and can be restored', (tester) async {
+    archive.files['auto_2026-11-10.json'] = await backupWith(['Old day']);
+    await entries.createEntry(content: 'Current entry', type: EntryType.task);
+    await openBackupScreen(tester);
+
+    expect(find.textContaining('Daily · Tuesday, November 10'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Daily · Tuesday, November 10'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace everything?'), findsOneWidget);
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+
+    expect((await db.select(db.entries).get()).map((e) => e.content), [
+      'Old day',
+    ]);
 
     await disposeApp(tester);
   });

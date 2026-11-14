@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/backup_repository.dart';
 import '../../providers/backup_providers.dart';
+import '../../services/auto_backup_service.dart';
 
-/// Export everything to a file, or replace everything from one.
+/// Export everything to a file, or replace everything from one, and browse the
+/// automatic backups kept on this device.
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
 
@@ -55,10 +57,19 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (saved) _say('Backed up ${_describe(summary)}.');
   });
 
-  Future<void> _restore() => _run(() async {
-    final repo = ref.read(backupRepositoryProvider);
+  Future<void> _restoreFromFile() => _run(() async {
     final contents = await ref.read(backupFilesProvider).pick();
     if (contents == null) return;
+    await _confirmAndRestore(contents);
+  });
+
+  Future<void> _restoreFromStored(StoredBackup backup) => _run(() async {
+    final contents = await ref.read(autoBackupServiceProvider).read(backup);
+    await _confirmAndRestore(contents);
+  });
+
+  Future<void> _confirmAndRestore(String contents) async {
+    final repo = ref.read(backupRepositoryProvider);
 
     // Validate before asking, so a bad file never reaches the dialog.
     final incoming = repo.inspect(contents);
@@ -73,8 +84,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         title: const Text('Replace everything?'),
         content: Text(
           'This replaces your current ${_describe(current)} with the '
-          '${_describe(incoming)} in the backup. This can\'t be undone, '
-          'so back up first if you\'re not sure.',
+          '${_describe(incoming)} in the backup. Your current data is saved '
+          'as a backup first, so you can undo this from the list below.',
         ),
         actions: [
           TextButton(
@@ -91,12 +102,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _busy = true);
-    final restored = await repo.restoreFromJson(contents);
+    final restored = await ref
+        .read(autoBackupServiceProvider)
+        .restoreSafely(contents);
+    ref.invalidate(storedBackupsProvider);
     _say('Restored ${_describe(restored)}.');
-  });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final stored = ref.watch(storedBackupsProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Backup and restore')),
       body: ListView(
@@ -121,7 +137,58 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             title: const Text('Restore from backup'),
             subtitle: const Text('Replace everything with a backup file'),
             enabled: !_busy,
-            onTap: _restore,
+            onTap: _restoreFromFile,
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              'Automatic backups',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Saved on this device once a day, keeping the last '
+              '${AutoBackupService.keepDaily}. Restoring also saves a copy '
+              'of what it replaces. These help if something goes wrong in the '
+              'app; they won\'t survive losing the device, so export a file '
+              'now and then too.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          stored.when(
+            data: (backups) => backups.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('No automatic backups yet.'),
+                  )
+                : Column(
+                    children: [
+                      for (final backup in backups)
+                        ListTile(
+                          key: Key('storedBackup_${backup.name}'),
+                          leading: Icon(
+                            backup.kind == BackupKind.daily
+                                ? Icons.event_available_outlined
+                                : Icons.undo,
+                          ),
+                          title: Text(describeStoredBackup(backup)),
+                          subtitle: const Text('Tap to restore'),
+                          enabled: !_busy,
+                          onTap: () => _restoreFromStored(backup),
+                        ),
+                    ],
+                  ),
+            loading: () => const Padding(
+              padding: EdgeInsets.all(16),
+              child: LinearProgressIndicator(),
+            ),
+            error: (error, stackTrace) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Couldn\'t list backups: $error'),
+            ),
           ),
         ],
       ),
