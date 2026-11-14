@@ -26,8 +26,9 @@ account, no server and no network access.
   everything (entries, collections, habit reminder times) to a readable JSON
   file, and restores from one. Restoring replaces all current data, checks the
   file first, and asks for confirmation; a bad file changes nothing.
-  The app also saves a backup once a day (keeping the last 14) in a private
-  `backups` folder next to its database, and a copy of whatever a restore is
+  Unless you switch it off on that screen, the app also saves a backup once a
+  day (keeping the last 14) in a private `backups` folder next to its
+  database, and always saves a copy of whatever a restore is
   about to replace, so a restore can be undone. These are listed on the same
   screen. They protect against mistakes inside the app, not against losing the
   device, so export a file now and then too.

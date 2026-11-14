@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/backup_repository.dart';
 import '../../providers/backup_providers.dart';
+import '../../providers/settings_providers.dart';
 import '../../services/auto_backup_service.dart';
 
 /// Export everything to a file, or replace everything from one, and browse the
@@ -68,6 +69,47 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     await _confirmAndRestore(contents);
   });
 
+  Future<void> _setAutoBackup(bool enabled) => _run(() async {
+    await ref.read(autoBackupEnabledProvider.notifier).set(enabled);
+    if (enabled) {
+      // Take today's backup now rather than at the next launch.
+      await ref.read(autoBackupServiceProvider).backupIfDue();
+      ref.invalidate(storedBackupsProvider);
+    }
+  });
+
+  Future<void> _deleteStored(int count) => _run(() async {
+    // Waiting for the user's answer isn't "busy".
+    setState(() => _busy = false);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete automatic backups?'),
+        content: Text(
+          'This deletes all ${_plural(count, 'backup', 'backups')} stored on '
+          'this device, including the copies made before restores. Your '
+          'journal itself isn\'t affected.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    final deleted = await ref.read(autoBackupServiceProvider).deleteAll();
+    ref.invalidate(storedBackupsProvider);
+    _say('Deleted ${_plural(deleted, 'backup', 'backups')}.');
+  });
+
   Future<void> _confirmAndRestore(String contents) async {
     final repo = ref.read(backupRepositoryProvider);
 
@@ -112,6 +154,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     final stored = ref.watch(storedBackupsProvider);
+    final enabled = ref.watch(autoBackupEnabledProvider).value ?? true;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Backup and restore')),
@@ -147,14 +190,23 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+          SwitchListTile(
+            key: const Key('autoBackupSwitch'),
+            title: const Text('Back up automatically'),
+            subtitle: Text(
+              enabled
+                  ? 'Saved on this device once a day, keeping the last '
+                        '${AutoBackupService.keepDaily}.'
+                  : 'Off. Restoring still saves a copy of what it replaces.',
+            ),
+            value: enabled,
+            onChanged: _busy ? null : _setAutoBackup,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              'Saved on this device once a day, keeping the last '
-              '${AutoBackupService.keepDaily}. Restoring also saves a copy '
-              'of what it replaces. These help if something goes wrong in the '
-              'app; they won\'t survive losing the device, so export a file '
-              'now and then too.',
+              'These help if something goes wrong in the app; they won\'t '
+              'survive losing the device, so export a file now and then too.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -190,6 +242,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               child: Text('Couldn\'t list backups: $error'),
             ),
           ),
+          if (stored.value case final backups? when backups.isNotEmpty)
+            ListTile(
+              key: const Key('deleteStoredBackups'),
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Delete automatic backups'),
+              enabled: !_busy,
+              onTap: () => _deleteStored(backups.length),
+            ),
         ],
       ),
     );

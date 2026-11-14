@@ -100,6 +100,68 @@ void main() {
     });
   });
 
+  group('on/off setting', () {
+    test('when off, no daily backup is written', () async {
+      var enabled = false;
+      service = AutoBackupService(
+        backup,
+        archive,
+        clock: () => now,
+        isEnabled: () async => enabled,
+      );
+      await addEntry('Buy milk');
+
+      expect(await service.backupIfDue(), isFalse);
+      expect(archive.files, isEmpty);
+
+      // Turning it on takes effect on the very next call.
+      enabled = true;
+      expect(await service.backupIfDue(), isTrue);
+      expect(archive.files.keys, ['auto_2026-11-14.json']);
+
+      // And off again stops further backups, keeping what exists.
+      enabled = false;
+      now = now.add(const Duration(days: 1));
+      expect(await service.backupIfDue(), isFalse);
+      expect(archive.files.keys, ['auto_2026-11-14.json']);
+    });
+
+    test('when off, a restore still saves its safety copy', () async {
+      service = AutoBackupService(
+        backup,
+        archive,
+        clock: () => now,
+        isEnabled: () async => false,
+      );
+      await addEntry('Current entry');
+
+      await service.restoreSafely(await _backupWith(['From backup']));
+
+      expect(
+        archive.files.keys,
+        ['before_restore_2026-11-14_152209.json'],
+      );
+    });
+  });
+
+  group('deleteAll', () {
+    test('removes every stored backup and counts them', () async {
+      archive.files
+        ..['auto_2026-11-12.json'] = '{}'
+        ..['before_restore_2026-11-13_091500.json'] = '{}'
+        ..['notes.json'] = '{}';
+
+      expect(await service.deleteAll(), 2);
+
+      // Files it doesn't recognise are not its to delete.
+      expect(archive.files.keys, ['notes.json']);
+    });
+
+    test('is fine when there is nothing to delete', () async {
+      expect(await service.deleteAll(), 0);
+    });
+  });
+
   group('restoreSafely', () {
     test('saves the current data first, then restores', () async {
       await addEntry('Current entry');

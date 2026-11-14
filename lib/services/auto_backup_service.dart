@@ -32,12 +32,21 @@ class StoredBackup {
 /// lives on the same device as the journal, so it is not a defence against
 /// losing the device; the manual export is for that.
 class AutoBackupService {
-  AutoBackupService(this._backup, this._archive, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  AutoBackupService(
+    this._backup,
+    this._archive, {
+    DateTime Function()? clock,
+    Future<bool> Function()? isEnabled,
+  }) : _clock = clock ?? DateTime.now,
+       _isEnabled = isEnabled ?? (() async => true);
 
   final BackupRepository _backup;
   final BackupArchive _archive;
   final DateTime Function() _clock;
+
+  /// Whether the user wants daily backups. Asked every time, so switching it
+  /// takes effect at once. It does not affect [backupBeforeRestore].
+  final Future<bool> Function() _isEnabled;
 
   /// How many daily backups are kept.
   static const keepDaily = 14;
@@ -58,13 +67,15 @@ class AutoBackupService {
       '$_beforeRestorePrefix'
       '${_day(at)}_${_two(at.hour)}${_two(at.minute)}${_two(at.second)}.json';
 
-  /// Writes today's backup unless one already exists or there is nothing to
-  /// back up. Returns whether a backup was written.
+  /// Writes today's backup unless the setting is off, one already exists, or
+  /// there is nothing to back up. Returns whether a backup was written.
   ///
   /// An empty journal is never backed up: after an accident that emptied the
   /// data, the pruning that follows a new backup must not push out the good
   /// ones.
   Future<bool> backupIfDue() async {
+    if (!await _isEnabled()) return false;
+
     final now = _clock();
     final name = dailyName(now);
     if ((await _archive.list()).contains(name)) return false;
@@ -104,6 +115,16 @@ class AutoBackupService {
   }
 
   Future<String> read(StoredBackup backup) => _archive.read(backup.name);
+
+  /// Deletes every stored backup, daily and before-restore alike. Returns how
+  /// many were deleted. Files this service doesn't recognise are left alone.
+  Future<int> deleteAll() async {
+    final all = await list();
+    for (final backup in all) {
+      await _archive.delete(backup.name);
+    }
+    return all.length;
+  }
 
   Future<bool> _hasData() async {
     final summary = await _backup.currentSummary();

@@ -11,6 +11,7 @@ import '../services/backup_files.dart';
 import 'collection_providers.dart';
 import 'database_provider.dart';
 import 'notification_providers.dart';
+import 'settings_providers.dart';
 
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   return BackupRepository(
@@ -37,6 +38,7 @@ final autoBackupServiceProvider = Provider<AutoBackupService>((ref) {
   return AutoBackupService(
     ref.watch(backupRepositoryProvider),
     ref.watch(backupArchiveProvider),
+    isEnabled: () => readAutoBackupEnabled(ref.read(settingsStoreProvider)),
   );
 });
 
