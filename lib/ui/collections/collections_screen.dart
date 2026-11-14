@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/collection_providers.dart';
+import '../backup/backup_screen.dart';
 import 'collection_detail_screen.dart';
 import 'widgets/collection_tile.dart';
 import 'widgets/create_collection_sheet.dart';
@@ -14,7 +15,19 @@ class CollectionsScreen extends ConsumerWidget {
     final collectionsAsync = ref.watch(allCollectionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Collections')),
+      appBar: AppBar(
+        title: const Text('Collections'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.backup_outlined),
+            tooltip: 'Backup and restore',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BackupScreen()),
+            ),
+          ),
+        ],
+      ),
       body: collectionsAsync.when(
         data: (collections) {
           if (collections.isEmpty) {

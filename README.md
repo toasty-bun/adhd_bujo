@@ -22,6 +22,10 @@ account, no server and no network access.
   reminder. A missed day is not back-filled; yesterday's unfinished habit task
   is dropped when today's is created.
 - **Search** – text search with type filters.
+- **Backup and restore** – the backup button on the Collections tab exports
+  everything (entries, collections, habit reminder times) to a readable JSON
+  file, and restores from one. Restoring replaces all current data, checks the
+  file first, and asks for confirmation; a bad file changes nothing.
 
 Entries follow bullet-journal conventions: tasks (•), events (○) and notes
 (–), each open, done, migrated or dropped.
