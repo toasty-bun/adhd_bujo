@@ -595,6 +595,17 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _plannedDateMeta = const VerificationMeta(
+    'plannedDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> plannedDate = GeneratedColumn<DateTime>(
+    'planned_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -605,6 +616,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     collectionId,
     status,
     createdAt,
+    plannedDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -656,6 +668,15 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('planned_date')) {
+      context.handle(
+        _plannedDateMeta,
+        plannedDate.isAcceptableOrUnknown(
+          data['planned_date']!,
+          _plannedDateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -701,6 +722,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      plannedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}planned_date'],
+      ),
     );
   }
 
@@ -724,6 +749,10 @@ class Entry extends DataClass implements Insertable<Entry> {
   final int? collectionId;
   final EntryStatus status;
   final DateTime createdAt;
+
+  /// Date-only day this entry is planned for when it has no scheduled time
+  /// (see [timestamp]). Null means "the day it was logged".
+  final DateTime? plannedDate;
   const Entry({
     required this.id,
     required this.content,
@@ -733,6 +762,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.collectionId,
     required this.status,
     required this.createdAt,
+    this.plannedDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -757,6 +787,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       );
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || plannedDate != null) {
+      map['planned_date'] = Variable<DateTime>(plannedDate);
+    }
     return map;
   }
 
@@ -776,6 +809,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           : Value(collectionId),
       status: Value(status),
       createdAt: Value(createdAt),
+      plannedDate: plannedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedDate),
     );
   }
 
@@ -797,6 +833,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         serializer.fromJson<int>(json['status']),
       ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      plannedDate: serializer.fromJson<DateTime?>(json['plannedDate']),
     );
   }
   @override
@@ -813,6 +850,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         $EntriesTable.$converterstatus.toJson(status),
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'plannedDate': serializer.toJson<DateTime?>(plannedDate),
     };
   }
 
@@ -825,6 +863,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<int?> collectionId = const Value.absent(),
     EntryStatus? status,
     DateTime? createdAt,
+    Value<DateTime?> plannedDate = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     content: content ?? this.content,
@@ -834,6 +873,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     collectionId: collectionId.present ? collectionId.value : this.collectionId,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
+    plannedDate: plannedDate.present ? plannedDate.value : this.plannedDate,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -847,6 +887,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           : this.collectionId,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      plannedDate: data.plannedDate.present
+          ? data.plannedDate.value
+          : this.plannedDate,
     );
   }
 
@@ -860,7 +903,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('duration: $duration, ')
           ..write('collectionId: $collectionId, ')
           ..write('status: $status, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('plannedDate: $plannedDate')
           ..write(')'))
         .toString();
   }
@@ -875,6 +919,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     collectionId,
     status,
     createdAt,
+    plannedDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -887,7 +932,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.duration == this.duration &&
           other.collectionId == this.collectionId &&
           other.status == this.status &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.plannedDate == this.plannedDate);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -899,6 +945,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<int?> collectionId;
   final Value<EntryStatus> status;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> plannedDate;
   const EntriesCompanion({
     this.id = const Value.absent(),
     this.content = const Value.absent(),
@@ -908,6 +955,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.collectionId = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.plannedDate = const Value.absent(),
   });
   EntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -918,6 +966,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.collectionId = const Value.absent(),
     required EntryStatus status,
     this.createdAt = const Value.absent(),
+    this.plannedDate = const Value.absent(),
   }) : content = Value(content),
        type = Value(type),
        status = Value(status);
@@ -930,6 +979,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<int>? collectionId,
     Expression<int>? status,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? plannedDate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -940,6 +990,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (collectionId != null) 'collection_id': collectionId,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
+      if (plannedDate != null) 'planned_date': plannedDate,
     });
   }
 
@@ -952,6 +1003,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<int?>? collectionId,
     Value<EntryStatus>? status,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? plannedDate,
   }) {
     return EntriesCompanion(
       id: id ?? this.id,
@@ -962,6 +1014,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       collectionId: collectionId ?? this.collectionId,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      plannedDate: plannedDate ?? this.plannedDate,
     );
   }
 
@@ -996,6 +1049,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (plannedDate.present) {
+      map['planned_date'] = Variable<DateTime>(plannedDate.value);
+    }
     return map;
   }
 
@@ -1009,7 +1065,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('duration: $duration, ')
           ..write('collectionId: $collectionId, ')
           ..write('status: $status, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('plannedDate: $plannedDate')
           ..write(')'))
         .toString();
   }
@@ -1400,6 +1457,7 @@ typedef $$EntriesTableCreateCompanionBuilder =
       Value<int?> collectionId,
       required EntryStatus status,
       Value<DateTime> createdAt,
+      Value<DateTime?> plannedDate,
     });
 typedef $$EntriesTableUpdateCompanionBuilder =
     EntriesCompanion Function({
@@ -1411,6 +1469,7 @@ typedef $$EntriesTableUpdateCompanionBuilder =
       Value<int?> collectionId,
       Value<EntryStatus> status,
       Value<DateTime> createdAt,
+      Value<DateTime?> plannedDate,
     });
 
 final class $$EntriesTableReferences
@@ -1478,6 +1537,11 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1549,6 +1613,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CollectionsTableOrderingComposer get collectionId {
     final $$CollectionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1602,6 +1671,11 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => column,
+  );
 
   $$CollectionsTableAnnotationComposer get collectionId {
     final $$CollectionsTableAnnotationComposer composer = $composerBuilder(
@@ -1663,6 +1737,7 @@ class $$EntriesTableTableManager
                 Value<int?> collectionId = const Value.absent(),
                 Value<EntryStatus> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> plannedDate = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
                 content: content,
@@ -1672,6 +1747,7 @@ class $$EntriesTableTableManager
                 collectionId: collectionId,
                 status: status,
                 createdAt: createdAt,
+                plannedDate: plannedDate,
               ),
           createCompanionCallback:
               ({
@@ -1683,6 +1759,7 @@ class $$EntriesTableTableManager
                 Value<int?> collectionId = const Value.absent(),
                 required EntryStatus status,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> plannedDate = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
                 content: content,
@@ -1692,6 +1769,7 @@ class $$EntriesTableTableManager
                 collectionId: collectionId,
                 status: status,
                 createdAt: createdAt,
+                plannedDate: plannedDate,
               ),
           withReferenceMapper: (p0) => p0
               .map(

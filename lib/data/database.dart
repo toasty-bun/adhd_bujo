@@ -32,6 +32,10 @@ class Entries extends Table {
   IntColumn get status =>
       integer().map(const EnumIndexConverter(EntryStatus.values))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Date-only day this entry is planned for when it has no scheduled time
+  /// (see [timestamp]). Null means "the day it was logged".
+  DateTimeColumn get plannedDate => dateTime().nullable()();
 }
 
 class Collections extends Table {
@@ -61,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -74,6 +78,9 @@ class AppDatabase extends _$AppDatabase {
               collections,
               collections.reminderMinutesSinceMidnight,
             );
+          }
+          if (from < 4) {
+            await m.addColumn(entries, entries.plannedDate);
           }
         },
         beforeOpen: (details) async {

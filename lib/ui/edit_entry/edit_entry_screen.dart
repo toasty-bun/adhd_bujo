@@ -26,6 +26,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       TextEditingController(text: widget.entry.content);
   late var _type = widget.entry.type;
   DateTime? _timestamp;
+  DateTime? _plannedDate;
   int? _duration;
   int? _collectionId;
 
@@ -39,6 +40,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   void initState() {
     super.initState();
     _timestamp = widget.entry.timestamp;
+    _plannedDate = widget.entry.plannedDate;
     _duration = widget.entry.duration;
     _collectionId = widget.entry.collectionId;
   }
@@ -73,7 +75,23 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     });
   }
 
-  void _clearTime() => setState(() => _timestamp = null);
+  void _clearTime() => setState(() {
+        // Keep the entry on the day it was scheduled for.
+        final old = _timestamp;
+        if (old != null) _plannedDate = dateOnly(old);
+        _timestamp = null;
+      });
+
+  Future<void> _pickPlannedDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _plannedDate ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null) setState(() => _plannedDate = dateOnly(picked));
+  }
 
   Future<void> _save() async {
     final content = _contentController.text.trim();
@@ -83,6 +101,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       content: content,
       type: _type,
       timestamp: Value(_timestamp),
+      // A scheduled time already fixes the day, so it takes over from any
+      // separately planned day.
+      plannedDate: Value(_timestamp == null ? _plannedDate : null),
       duration: Value(_timestamp == null ? null : _duration),
       collectionId: Value(_collectionId),
     );
@@ -181,6 +202,34 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                   ),
                 ],
               ),
+            if (timestamp == null) ...[
+              const SizedBox(height: 8),
+              if (_plannedDate == null)
+                OutlinedButton.icon(
+                  key: const Key('planDayButton'),
+                  onPressed: _pickPlannedDate,
+                  icon: const Icon(Icons.event),
+                  label: const Text('Plan for a day'),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Planned for ${formatHeaderDate(_plannedDate!)}'),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.edit),
+                      tooltip: 'Change planned day',
+                      onPressed: _pickPlannedDate,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: 'Remove planned day',
+                      onPressed: () => setState(() => _plannedDate = null),
+                    ),
+                  ],
+                ),
+            ],
             if (timestamp != null) ...[
               const SizedBox(height: 8),
               Row(

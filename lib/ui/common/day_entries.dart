@@ -2,9 +2,10 @@ import '../../data/database.dart';
 import '../../util/date_format.dart';
 import 'visible_entries.dart';
 
-/// The day an entry belongs to: the day it is scheduled for, or, if it has no
-/// scheduled time, the day it was logged.
-DateTime entryDay(Entry e) => dateOnly(e.timestamp ?? e.createdAt);
+/// The day an entry belongs to: the day it is scheduled for, else the day it
+/// is planned for, else the day it was logged.
+DateTime entryDay(Entry e) =>
+    dateOnly(e.timestamp ?? e.plannedDate ?? e.createdAt);
 
 /// Entries that belong to [day], ready to display.
 ///

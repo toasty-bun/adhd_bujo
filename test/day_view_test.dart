@@ -5,7 +5,7 @@ import 'package:adhd_bujo/providers/notification_providers.dart';
 import 'package:adhd_bujo/ui/app.dart';
 import 'package:adhd_bujo/ui/common/day_entries.dart';
 import 'package:adhd_bujo/util/date_format.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,12 +19,14 @@ Entry entry(
   EntryStatus status = EntryStatus.open,
   required DateTime createdAt,
   DateTime? timestamp,
+  DateTime? plannedDate,
 }) =>
     Entry(
       id: id,
       content: 'e$id',
       type: type,
       timestamp: timestamp,
+      plannedDate: plannedDate,
       duration: null,
       collectionId: null,
       status: status,
@@ -47,6 +49,32 @@ void main() {
       );
       expect(entryDay(scheduled), today);
       expect(entryDay(entry(2, createdAt: noonYesterday)), yesterday);
+    });
+
+    test('a planned date places an entry; a scheduled time wins over it', () {
+      final tomorrow = today.add(const Duration(days: 1));
+      final planned = entry(1, createdAt: noonToday, plannedDate: tomorrow);
+      expect(entryDay(planned), tomorrow);
+
+      final both = entry(
+        2,
+        createdAt: noonToday,
+        plannedDate: tomorrow,
+        timestamp: noonYesterday,
+      );
+      expect(entryDay(both), yesterday);
+    });
+
+    test('planned entries are not carried over before their day', () {
+      final tomorrow = today.add(const Duration(days: 1));
+      final all = [
+        entry(1, createdAt: noonToday, plannedDate: tomorrow),
+        entry(2, createdAt: noonYesterday, plannedDate: today),
+        entry(3, createdAt: noonToday, plannedDate: yesterday),
+      ];
+
+      expect(unfinishedBefore(all, today).map((e) => e.id), [3]);
+      expect(unfinishedBefore(all, tomorrow).map((e) => e.id), [2, 3]);
     });
 
     test('today hides migrated and dropped, past days keep them last', () {
@@ -177,7 +205,58 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nothing planned for this day'), findsOneWidget);
+
+      await disposeApp(tester);
+    });
+
+    testWidgets('adding on a future day plans the entry for that day',
+        (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.byTooltip('Next day'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Call the dentist');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Call the dentist'), findsOneWidget);
+      expect(find.text('Nothing planned for this day'), findsNothing);
+
+      final stored = await db.select(db.entries).getSingle();
+      expect(stored.plannedDate, today.add(const Duration(days: 1)));
+      expect(stored.timestamp, isNull);
+
+      // Not on today's list while it is still in the future.
+      await tester.tap(find.byTooltip('Jump to today'));
+      await tester.pumpAndSettle();
+      expect(find.text('Call the dentist'), findsNothing);
+      expect(find.text('Nothing logged yet'), findsOneWidget);
+
+      await disposeApp(tester);
+    });
+
+    testWidgets('past days take no new entries', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.byTooltip('Previous day'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Quick add...'), findsNothing);
+
+      await disposeApp(tester);
+    });
+
+    testWidgets('a planned entry shows on its day once it arrives',
+        (tester) async {
+      await repo.createEntry(
+        content: 'Plan ahead',
+        type: EntryType.task,
+        plannedDate: today,
+      );
+      await pumpApp(tester);
+
+      expect(find.text('Plan ahead'), findsOneWidget);
+      expect(find.textContaining('Unfinished from earlier'), findsNothing);
 
       await disposeApp(tester);
     });

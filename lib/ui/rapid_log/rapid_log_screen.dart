@@ -103,8 +103,10 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
                   Center(child: Text('Error: $error')),
             ),
           ),
-          // New entries are logged "now", so only today can take them.
-          if (isToday) const QuickAddBar(),
+          // Today logs entries as they happen, future days plan them ahead;
+          // past days are a record and take no new entries.
+          if (!day.isBefore(_today))
+            QuickAddBar(plannedDate: isToday ? null : day),
         ],
       ),
     );

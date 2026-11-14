@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../util/date_format.dart';
 import '../daos/entries_dao.dart';
 import '../database.dart';
 
@@ -14,6 +15,7 @@ class EntryRepository {
     required String content,
     required EntryType type,
     DateTime? timestamp,
+    DateTime? plannedDate,
     int? duration,
     int? collectionId,
   }) {
@@ -23,6 +25,7 @@ class EntryRepository {
         type: type,
         status: EntryStatus.open,
         timestamp: Value(timestamp),
+        plannedDate: Value(plannedDate == null ? null : dateOnly(plannedDate)),
         duration: Value(duration),
         collectionId: Value(collectionId),
       ),

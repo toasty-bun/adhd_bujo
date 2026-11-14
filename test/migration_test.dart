@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 // drift generated for it. If the current schema changes, add a new version
 // here and a case below: these tests are what stand between an app update and
 // users' existing data.
-const _entriesDdl = '''
+const _entriesV1Ddl = '''
 CREATE TABLE entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   content TEXT NOT NULL,
@@ -41,6 +41,33 @@ CREATE TABLE collections (
   last_generated_date INTEGER NULL
 )''';
 
+const _collectionsV3Ddl = '''
+CREATE TABLE collections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  name TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  template_type INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+    DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)),
+  last_generated_date INTEGER NULL,
+  reminder_minutes_since_midnight INTEGER NULL
+)''';
+
+// v4 added entries.planned_date.
+const _entriesV4Ddl = '''
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  content TEXT NOT NULL,
+  type INTEGER NOT NULL,
+  timestamp INTEGER NULL,
+  duration INTEGER NULL,
+  collection_id INTEGER NULL REFERENCES collections (id) ON DELETE SET NULL,
+  status INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+    DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)),
+  planned_date INTEGER NULL
+)''';
+
 const _created = 1700000000; // 2023-11-14T22:13:20Z, as unix seconds
 const _generated = 1700006400;
 
@@ -49,17 +76,29 @@ const _generated = 1700006400;
 NativeDatabase _oldDatabase(int version) {
   return NativeDatabase.memory(
     setup: (raw) {
-      raw.execute(version == 1 ? _collectionsV1Ddl : _collectionsV2Ddl);
-      raw.execute(_entriesDdl);
-      if (version == 1) {
-        raw.execute('''
-          INSERT INTO collections (id, name, color, template_type, created_at)
-          VALUES (1, 'Drink Water', 4280391411, 0, $_created)''');
-      } else {
-        raw.execute('''
-          INSERT INTO collections
-            (id, name, color, template_type, created_at, last_generated_date)
-          VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated)''');
+      raw.execute(switch (version) {
+        1 => _collectionsV1Ddl,
+        2 => _collectionsV2Ddl,
+        _ => _collectionsV3Ddl,
+      });
+      raw.execute(_entriesV1Ddl);
+      switch (version) {
+        case 1:
+          raw.execute('''
+            INSERT INTO collections (id, name, color, template_type, created_at)
+            VALUES (1, 'Drink Water', 4280391411, 0, $_created)''');
+        case 2:
+          raw.execute('''
+            INSERT INTO collections
+              (id, name, color, template_type, created_at, last_generated_date)
+            VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated)''');
+        default:
+          raw.execute('''
+            INSERT INTO collections
+              (id, name, color, template_type, created_at,
+               last_generated_date, reminder_minutes_since_midnight)
+            VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated,
+                    480)''');
       }
       raw.execute('''
         INSERT INTO entries
@@ -109,7 +148,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  for (final from in [1, 2]) {
+  for (final from in [1, 2, 3]) {
     group('upgrading from schema v$from', () {
       late AppDatabase db;
 
@@ -154,13 +193,22 @@ void main() {
       test('adds the new columns as null, preserving earlier ones', () async {
         final collection = (await db.collectionsDao.getById(1))!;
 
-        expect(collection.reminderMinutesSinceMidnight, isNull);
+        expect(
+          collection.reminderMinutesSinceMidnight,
+          from == 3 ? 480 : isNull,
+        );
         expect(
           collection.lastGeneratedDate,
           from == 1
               ? isNull
               : DateTime.fromMillisecondsSinceEpoch(_generated * 1000),
         );
+      });
+
+      test('existing entries have no planned date', () async {
+        final entries = await db.select(db.entries).get();
+
+        expect(entries.map((e) => e.plannedDate), everyElement(isNull));
       });
 
       test('the new columns are writable afterwards', () async {
@@ -175,6 +223,18 @@ void main() {
           (await db.collectionsDao.getById(1))!.reminderMinutesSinceMidnight,
           510,
         );
+
+        final entry = await (db.select(db.entries)
+              ..where((e) => e.id.equals(2)))
+            .getSingle();
+        final planned = DateTime(2030, 1, 15);
+        await db.entriesDao.updateEntry(
+          entry.copyWith(plannedDate: Value(planned)),
+        );
+        final reread = await (db.select(db.entries)
+              ..where((e) => e.id.equals(2)))
+            .getSingle();
+        expect(reread.plannedDate, planned);
       });
 
       test('foreign keys are enforced after the upgrade', () async {
@@ -213,19 +273,19 @@ void main() {
     final db = AppDatabase.forTesting(
       NativeDatabase.memory(
         setup: (raw) {
-          raw.execute(_collectionsV2Ddl.replaceFirst(
-            'last_generated_date INTEGER NULL',
-            'last_generated_date INTEGER NULL,\n'
-                '  reminder_minutes_since_midnight INTEGER NULL',
-          ));
-          raw.execute(_entriesDdl);
+          raw.execute(_collectionsV3Ddl);
+          raw.execute(_entriesV4Ddl);
           raw.execute('''
             INSERT INTO collections
               (id, name, color, template_type, created_at,
                last_generated_date, reminder_minutes_since_midnight)
             VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated,
                     480)''');
-          raw.execute('PRAGMA user_version = 3');
+          raw.execute('''
+            INSERT INTO entries
+              (id, content, type, status, created_at, planned_date)
+            VALUES (1, 'Plan ahead', 0, 0, $_created, $_generated)''');
+          raw.execute('PRAGMA user_version = 4');
         },
       ),
     );
@@ -234,6 +294,11 @@ void main() {
     final collection = (await db.collectionsDao.getById(1))!;
     expect(collection.name, 'Drink Water');
     expect(collection.reminderMinutesSinceMidnight, 480);
-    expect(await _userVersion(db), 3);
+    final entry = await db.select(db.entries).getSingle();
+    expect(
+      entry.plannedDate,
+      DateTime.fromMillisecondsSinceEpoch(_generated * 1000),
+    );
+    expect(await _userVersion(db), 4);
   });
 }

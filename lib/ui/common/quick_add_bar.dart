@@ -5,10 +5,14 @@ import '../../data/database.dart';
 import '../../providers/entry_providers.dart';
 
 class QuickAddBar extends ConsumerStatefulWidget {
-  const QuickAddBar({super.key, this.collectionId});
+  const QuickAddBar({super.key, this.collectionId, this.plannedDate});
 
   /// When set, new entries are linked to this collection.
   final int? collectionId;
+
+  /// When set, new entries are planned for this (future) day rather than
+  /// logged on the current one.
+  final DateTime? plannedDate;
 
   @override
   ConsumerState<QuickAddBar> createState() => _QuickAddBarState();
@@ -53,6 +57,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           content: content,
           type: _type,
           collectionId: widget.collectionId,
+          plannedDate: widget.plannedDate,
         );
 
     _controller.clear();
