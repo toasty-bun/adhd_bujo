@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'notification_service.dart';
+import 'reminder_schedule.dart';
 
 const _androidChannelId = 'habit_reminders';
 const _androidChannelName = 'Habit reminders';
@@ -72,6 +74,17 @@ class LocalNotificationService implements NotificationService {
     required int hour,
     required int minute,
   }) async {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      await _scheduleWindowsReminders(
+        id: id,
+        title: title,
+        body: body,
+        hour: hour,
+        minute: minute,
+      );
+      return;
+    }
+
     final scheduled = _nextInstanceOf(hour, minute);
 
     await _plugin.zonedSchedule(
@@ -89,15 +102,59 @@ class LocalNotificationService implements NotificationService {
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       // Android/iOS/macOS repeat natively at this time every day. Windows
-      // only fires once at `scheduled` (no native daily repeat support) -
-      // rescheduling once per app launch, done in CollectionRepository,
-      // keeps it working there as long as the app gets opened daily.
+      // can't, so it queues a window of days instead; see
+      // _scheduleWindowsReminders.
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 
+  /// Windows has no repeating notifications, but scheduled toasts are handed
+  /// to the OS and fire even when the app is closed. So queue the next
+  /// [windowsReminderDaysAhead] days at once (one notification per day, each
+  /// with its own id). CollectionRepository tops the window up whenever the
+  /// app starts, resumes or passes midnight.
+  Future<void> _scheduleWindowsReminders({
+    required int id,
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  }) async {
+    // Replace whatever was queued before, e.g. for an old reminder time.
+    await cancelReminder(id);
+
+    final times = upcomingDailyTimes(
+      location: tz.local,
+      now: tz.TZDateTime.now(tz.local),
+      hour: hour,
+      minute: minute,
+    );
+    for (var day = 0; day < times.length; day++) {
+      try {
+        await _plugin.zonedSchedule(
+          id: windowsReminderId(id, day),
+          title: title,
+          body: body,
+          scheduledDate: times[day],
+          notificationDetails: const NotificationDetails(),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } on ArgumentError {
+        // The first slot slipped into the past while scheduling; skip it.
+      }
+    }
+  }
+
   @override
-  Future<void> cancelReminder(int id) => _plugin.cancel(id: id);
+  Future<void> cancelReminder(int id) async {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      for (var day = 0; day < windowsReminderDaysAhead; day++) {
+        await _plugin.cancel(id: windowsReminderId(id, day));
+      }
+      return;
+    }
+    await _plugin.cancel(id: id);
+  }
 
   tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);

@@ -117,9 +117,9 @@ class CollectionRepository {
   }
 
   /// Re-schedules every habit collection's reminder. Safe to call repeatedly
-  /// (e.g. on every app launch) — this is also how Windows reminders keep
-  /// working day to day, since that platform's plugin doesn't support a
-  /// native daily-repeat schedule the way Android/iOS do.
+  /// (on launch, on resume, at midnight). On Windows, which can't repeat a
+  /// notification natively, this is what keeps a rolling window of upcoming
+  /// days queued.
   Future<void> rescheduleAllReminders() async {
     final collections = await _dao.getAll();
     for (final collection in collections) {
