@@ -167,7 +167,7 @@ class _SectionHeader extends StatelessWidget {
                   ?.copyWith(color: theme.colorScheme.primary),
             ),
           ),
-          if (action != null) action!,
+          ?action,
         ],
       ),
     );
