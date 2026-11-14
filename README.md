@@ -1,17 +1,118 @@
 # adhd_bujo
 
-A new Flutter project.
+A bullet-journal style planner designed for ADHD brains: quick capture, one
+day at a time, and a gentle migrate-or-drop ritual instead of an ever-growing
+pile of overdue tasks. Everything is stored on the device. There is no
+account, no server and no network access.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- **Today** – one day's log at a time. Quick-add a task, event or note, tap
+  the bullet to mark it done, and use the previous/next arrows or the date
+  picker to move between days.
+  - Unfinished tasks from earlier days are listed at the top of today, so
+    each one can be migrated to today or dropped (or "Migrate all to today").
+  - Past days are a read-only record: migrated and dropped entries stay
+    visible, after the open and done ones.
+  - On a future day, quick-add *plans* the entry for that day. It shows up
+    when the day arrives, not before.
+- **Timeline** – a day grid for entries with a scheduled time and duration.
+- **Collections** – group entries. A *habit* collection creates its task for
+  you each day, shows a streak and a history grid, and can have a daily
+  reminder. A missed day is not back-filled; yesterday's unfinished habit task
+  is dropped when today's is created.
+- **Search** – text search with type filters.
 
-A few resources to get you started if this is your first Flutter project:
+Entries follow bullet-journal conventions: tasks (•), events (○) and notes
+(–), each open, done, migrated or dropped.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Platforms
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The project has Flutter scaffolding for Android, iOS, Windows, macOS, Linux and
+web. CI builds and boots it on Android and iOS, and it is developed and tried
+by hand on Windows. Habit reminders are implemented for Android, iOS and
+Windows (see below).
+
+## Getting started
+
+You need Flutter **3.47 or newer** (Dart 3.13+), because the UI uses
+`package:material_ui`.
+
+```bash
+flutter pub get
+flutter run
+```
+
+Run the tests and the analyzer before sending a change:
+
+```bash
+flutter test
+flutter analyze
+```
+
+CI (GitHub Actions) runs analyze, tests and a debug build, then boots the app
+on an Android emulator and an iOS simulator, on pushes and pull requests to
+`master`.
+
+## How it is built
+
+- **State:** [Riverpod](https://riverpod.dev). Providers live in
+  `lib/providers`.
+- **Storage:** [drift](https://drift.simonbinder.eu) on SQLite, in
+  `lib/data`. The database file is `adhd_bujo.sqlite` in the platform's
+  application documents directory.
+- **UI:** `lib/ui`, one folder per screen (`rapid_log` is the Today tab).
+- **Notifications:** `flutter_local_notifications`, behind a small
+  `NotificationService` interface (`lib/services`) so tests use a fake.
+
+### Changing the database schema
+
+Existing users' data must survive an update, so schema changes need care:
+
+1. Edit the tables in `lib/data/database.dart`, bump `schemaVersion`, and add
+   a step to `onUpgrade` (for example `m.addColumn(...)`).
+2. Regenerate the drift code and commit it:
+
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+3. Extend `test/migration_test.dart`: add the DDL of the version you are
+   leaving and a case for it. The tests rebuild old database files, upgrade
+   them, and check that data is kept and that the upgraded schema is identical
+   to a fresh install's.
+
+### Reminders
+
+Habit reminders repeat daily at the time you pick.
+
+- **Android / iOS** use the platform's native daily repeat.
+- **Windows** cannot repeat a notification, but scheduled toasts are handed to
+  the OS and fire while the app is closed. The app queues the next 30 days at
+  once and tops the window up whenever it starts, resumes, or passes
+  midnight. If the app isn't opened for more than 30 days, reminders pause
+  until its next launch.
+
+### Daily housekeeping
+
+Habit tasks are generated and reminders rescheduled at launch, when the app
+returns to the foreground, and shortly after each midnight
+(`DayRolloverRefresher`), so a day change doesn't need a restart.
+
+## Project layout
+
+```
+lib/
+  data/          drift tables, DAOs, repositories
+  providers/     Riverpod providers
+  services/      notifications and reminder scheduling
+  ui/            screens: rapid_log (Today), timeline, collections,
+                 edit_entry, search, plus shared widgets
+  util/          date helpers, habit streak maths
+test/            unit, repository, migration and widget tests
+```
+
+## Windows development
+
+`.claude/skills/run-adhd-bujo` describes how to build, launch and drive the
+Windows desktop app for manual checks.
