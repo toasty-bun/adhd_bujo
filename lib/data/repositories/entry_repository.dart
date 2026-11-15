@@ -6,10 +6,13 @@ import '../database.dart';
 
 /// App-facing operations on [Entries], on top of the generated [EntriesDao].
 class EntryRepository {
-  EntryRepository(this._db) : _dao = _db.entriesDao;
+  EntryRepository(this._db, {DateTime Function()? clock})
+    : _dao = _db.entriesDao,
+      _clock = clock ?? DateTime.now;
 
   final AppDatabase _db;
   final EntriesDao _dao;
+  final DateTime Function() _clock;
 
   Future<int> createEntry({
     required String content,
@@ -102,7 +105,12 @@ class EntryRepository {
       );
 
   /// Marks [id] as migrated and creates a new open entry carrying over its
-  /// content, type and collection, per the bullet journal migration ritual.
+  /// content, type, collection and duration, per the bullet journal migration
+  /// ritual. The copy belongs to today.
+  ///
+  /// An entry that was scheduled keeps its time of day on the copy (today at
+  /// the same hour and minute), so a migrated 2:30 PM appointment is still at
+  /// 2:30 PM. Pass [newTimestamp] to choose a different time instead.
   Future<int> migrateEntry(int id, {DateTime? newTimestamp}) {
     return _db.transaction(() async {
       final original = await _dao.getById(id);
@@ -117,12 +125,18 @@ class EntryRepository {
           content: original.content,
           type: original.type,
           status: EntryStatus.open,
-          timestamp: Value(newTimestamp),
+          timestamp: Value(newTimestamp ?? _sameTimeToday(original.timestamp)),
           duration: Value(original.duration),
           collectionId: Value(original.collectionId),
         ),
       );
     });
+  }
+
+  DateTime? _sameTimeToday(DateTime? scheduled) {
+    if (scheduled == null) return null;
+    final now = _clock();
+    return DateTime(now.year, now.month, now.day, scheduled.hour, scheduled.minute);
   }
 
   Future<Entry?> getById(int id) => _dao.getById(id);

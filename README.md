@@ -11,7 +11,8 @@ account, no server and no network access.
   the bullet to mark it done, and use the previous/next arrows or the date
   picker to move between days.
   - Unfinished tasks from earlier days are listed at the top of today, so
-    each one can be migrated to today or dropped (or "Migrate all to today").
+    each one can be migrated to today or dropped (or "Migrate all to today"). A
+    task that had a scheduled time keeps its time of day when migrated.
   - Past days are a read-only record: migrated and dropped entries stay
     visible, after the open and done ones.
   - On a future day, quick-add *plans* the entry for that day. It shows up
