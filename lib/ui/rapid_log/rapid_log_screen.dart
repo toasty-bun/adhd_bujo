@@ -45,9 +45,26 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
 
   Future<void> _migrateAll(List<Entry> entries) async {
     final repo = ref.read(entryRepositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+
+    final moved = <({Entry original, int copyId})>[];
     for (final entry in entries) {
-      await repo.migrateEntry(entry.id);
+      moved.add((original: entry, copyId: await repo.migrateEntry(entry.id)));
     }
+
+    showUndoSnackBar(
+      messenger,
+      'Moved ${moved.length} ${moved.length == 1 ? 'task' : 'tasks'} to today',
+      () async {
+        for (final m in moved) {
+          await repo.undoMigration(
+            originalId: m.original.id,
+            copyId: m.copyId,
+            originalStatus: m.original.status,
+          );
+        }
+      },
+    );
   }
 
   @override

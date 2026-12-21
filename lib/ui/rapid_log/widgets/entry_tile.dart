@@ -18,6 +18,7 @@ class EntryTile extends StatelessWidget {
   bool get _isDone => entry.status == EntryStatus.done;
   bool get _isDropped => entry.status == EntryStatus.dropped;
   bool get _isMigrated => entry.status == EntryStatus.migrated;
+  bool get _canToggle => !_isDropped && !_isMigrated;
 
   Widget _glyph(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -54,9 +55,22 @@ class EntryTile extends StatelessWidget {
         context,
         MaterialPageRoute(builder: (_) => EditEntryScreen(entry: entry)),
       ),
-      leading: GestureDetector(
-        onTap: () => onAction(EntryAction.toggleStatus),
-        child: SizedBox(width: 24, child: Center(child: _glyph(context))),
+      // Marking done is the most common action, so the bullet is a full-size
+      // touch target. Migrated and dropped entries are a record, not
+      // something to tick off, so their symbol does nothing.
+      horizontalTitleGap: 8,
+      leading: Semantics(
+        button: _canToggle,
+        label: _canToggle ? (_isDone ? 'Mark open' : 'Mark done') : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _canToggle ? () => onAction(EntryAction.toggleStatus) : null,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(child: _glyph(context)),
+          ),
+        ),
       ),
       title: Text(
         entry.content,

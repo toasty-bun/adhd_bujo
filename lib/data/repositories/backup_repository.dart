@@ -219,7 +219,7 @@ class BackupRepository {
           status: _enum(map, 'status', EntryStatus.values),
           timestamp: Value(_optionalDate(map, 'timestamp')),
           plannedDate: Value(_optionalDate(map, 'plannedDate')),
-          duration: Value(_optionalInt(map, 'duration')),
+          duration: Value(_optionalDuration(map, 'duration')),
           collectionId: Value(collectionId),
           createdAt: Value(_requiredDate(map, 'createdAt')),
         ),
@@ -269,6 +269,15 @@ int? _optionalInt(Map<String, Object?> map, String key) {
   if (value == null) return null;
   if (value is! int) {
     throw BackupFormatException('"$key" must be a whole number or empty.');
+  }
+  return value;
+}
+
+/// A length in minutes: empty, or a whole number greater than zero.
+int? _optionalDuration(Map<String, Object?> map, String key) {
+  final value = _optionalInt(map, key);
+  if (value != null && value <= 0) {
+    throw BackupFormatException('"$key" must be more than zero minutes.');
   }
   return value;
 }

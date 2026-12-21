@@ -15,6 +15,8 @@ account, no server and no network access.
     task that had a scheduled time keeps its time of day when migrated.
   - Past days are a read-only record: migrated and dropped entries stay
     visible, after the open and done ones.
+  - Dropping, deleting and migrating show an **Undo** for a few seconds, and
+    leaving an entry's edit screen with unsaved changes asks whether to save.
   - On a future day, quick-add *plans* the entry for that day. It shows up
     when the day arrives, not before.
   - An open entry's menu has **Move to day…**, which moves that same entry

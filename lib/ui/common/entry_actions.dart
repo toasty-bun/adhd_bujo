@@ -12,6 +12,37 @@ enum EntryAction { toggleStatus, migrate, moveToDay, drop, delete }
 /// done, migrated and dropped ones are a record of what happened.
 bool canMoveToDay(Entry entry) => entry.status == EntryStatus.open;
 
+/// Shows [message] with an Undo button that runs [onUndo]. Meant for actions
+/// that are quick to do and easy to do by accident, so they need no
+/// confirmation dialog but can be taken back.
+void showUndoSnackBar(
+  ScaffoldMessengerState? messenger,
+  String message,
+  Future<void> Function() onUndo,
+) {
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            try {
+              await onUndo();
+            } catch (_) {
+              // The data changed underneath (say, already restored): nothing
+              // sensible to undo, and nothing worth alarming anyone about.
+            }
+          },
+        ),
+      ),
+    );
+}
+
+String _quoted(Entry entry) => '\u201c${entry.content}\u201d';
+
 Future<void> applyEntryAction(
   BuildContext context,
   WidgetRef ref,
@@ -19,6 +50,9 @@ Future<void> applyEntryAction(
   EntryAction action,
 ) async {
   final repo = ref.read(entryRepositoryProvider);
+  // The entry's tile (or its whole screen) may be gone by the time an action
+  // finishes, so take the messenger now rather than using this context later.
+  final messenger = ScaffoldMessenger.maybeOf(context);
   switch (action) {
     case EntryAction.toggleStatus:
       await repo.updateStatus(
@@ -28,13 +62,32 @@ Future<void> applyEntryAction(
             : EntryStatus.done,
       );
     case EntryAction.migrate:
-      await repo.migrateEntry(entry.id);
+      final copyId = await repo.migrateEntry(entry.id);
+      showUndoSnackBar(
+        messenger,
+        'Moved ${_quoted(entry)} to today',
+        () => repo.undoMigration(
+          originalId: entry.id,
+          copyId: copyId,
+          originalStatus: entry.status,
+        ),
+      );
     case EntryAction.moveToDay:
       await _moveToDay(context, repo, entry);
     case EntryAction.drop:
       await repo.updateStatus(entry.id, EntryStatus.dropped);
+      showUndoSnackBar(
+        messenger,
+        'Dropped ${_quoted(entry)}',
+        () => repo.updateStatus(entry.id, entry.status),
+      );
     case EntryAction.delete:
       await repo.deleteEntry(entry.id);
+      showUndoSnackBar(
+        messenger,
+        'Deleted ${_quoted(entry)}',
+        () => repo.restoreEntry(entry),
+      );
   }
 }
 

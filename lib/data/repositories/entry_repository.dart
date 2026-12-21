@@ -69,6 +69,31 @@ class EntryRepository {
     );
   }
 
+  /// Puts back an entry that was deleted, under its old id. If its collection
+  /// has been deleted since, it comes back unlinked rather than not at all.
+  Future<void> restoreEntry(Entry entry) async {
+    var restored = entry;
+    final collectionId = entry.collectionId;
+    if (collectionId != null &&
+        await _db.collectionsDao.getById(collectionId) == null) {
+      restored = entry.copyWith(collectionId: const Value(null));
+    }
+    await _dao.insertEntry(restored.toCompanion(false));
+  }
+
+  /// Reverses [migrateEntry]: removes the copy and gives the original back the
+  /// status it had.
+  Future<void> undoMigration({
+    required int originalId,
+    required int copyId,
+    required EntryStatus originalStatus,
+  }) {
+    return _db.transaction(() async {
+      await _dao.deleteEntry(copyId);
+      await _dao.updateStatus(originalId, originalStatus);
+    });
+  }
+
   /// Gives an entry a time on the timeline. Its day becomes [time]'s day, so
   /// any separately planned day is cleared. The entry keeps its duration, or
   /// gets [defaultDuration] minutes if it had none.
