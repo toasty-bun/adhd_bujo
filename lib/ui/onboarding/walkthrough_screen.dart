@@ -20,7 +20,8 @@ const _pages = [
     Icons.view_timeline_outlined,
     'See your day',
     'On Timeline, tap an empty slot to give something a time. Tasks that '
-        'don\'t have a time yet wait above the grid until you place them.',
+        'don\'t have a time yet wait above the grid until you place them. '
+        'Week shows the next seven days at a glance.',
   ),
   _WalkthroughPage(
     Icons.folder_outlined,

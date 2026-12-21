@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../providers/collection_providers.dart';
 import '../../providers/entry_providers.dart';
+import '../../providers/selected_day_provider.dart';
 import '../../util/date_format.dart';
 import '../common/day_entries.dart';
 import '../common/entry_actions.dart';
@@ -22,25 +23,18 @@ class RapidLogScreen extends ConsumerStatefulWidget {
 }
 
 class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
-  /// The day being viewed, or null to follow the current day (so the view
-  /// moves on by itself past midnight).
-  DateTime? _selectedDay;
-
   /// The entry just added from the quick-add bar, until the list has scrolled
   /// to it.
   int? _justAddedId;
   final _justAddedKey = GlobalKey();
 
   DateTime get _today => dateOnly(DateTime.now());
-  DateTime get _day => _selectedDay ?? _today;
 
-  void _select(DateTime day) {
-    final picked = dateOnly(day);
-    setState(() {
-      _selectedDay = isSameDay(picked, _today) ? null : picked;
-      _justAddedId = null;
-    });
-  }
+  /// The day being viewed, shared with Timeline and Week.
+  DateTime get _day => effectiveDay(ref.read(selectedDayProvider));
+
+  void _select(DateTime day) =>
+      ref.read(selectedDayProvider.notifier).select(day);
 
   /// Brings the entry that was just added into view, only moving the list if
   /// it is off screen. Runs once the entry has actually been built.
@@ -95,8 +89,10 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
   @override
   Widget build(BuildContext context) {
     final entriesAsync = ref.watch(allEntriesProvider);
-    final isToday = _selectedDay == null;
-    final day = _day;
+    final day = effectiveDay(ref.watch(selectedDayProvider));
+    final isToday = isSameDay(day, _today);
+    // Moving to another day ends any pending "scroll to what I just added".
+    ref.listen(selectedDayProvider, (_, _) => _justAddedId = null);
 
     return Scaffold(
       appBar: AppBar(
@@ -118,7 +114,7 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
             IconButton(
               icon: const Icon(Icons.today),
               tooltip: 'Jump to today',
-              onPressed: () => setState(() => _selectedDay = null),
+              onPressed: () => ref.read(selectedDayProvider.notifier).jumpToToday(),
             ),
           IconButton(
             icon: const Icon(Icons.chevron_right),

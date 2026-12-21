@@ -28,6 +28,11 @@ account, no server and no network access.
     entry to a later day (an entry with a scheduled time keeps its time of
     day). Unlike **Move to today** (bullet journal *migration*, which leaves a
     migrated marker on the original day), it leaves no copy behind.
+- **Week** – the next seven days at a glance, starting today: each day lists
+  its entries (timed ones first, in time order), with a plus to add something
+  to that day and arrows to page through weeks. Tapping a day opens it on
+  Today. Today, Timeline and Week share one selected day, so switching tabs
+  stays on the day you were looking at.
 - **Timeline** – a day grid for entries with a scheduled time and duration.
   Tap an empty slot to schedule something. Overlapping entries sit side by
   side, and on today a line marks the current time. The same day navigation

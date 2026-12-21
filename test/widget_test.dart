@@ -38,12 +38,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   }
 
-  testWidgets('shows bottom nav with three destinations', (tester) async {
+  testWidgets('shows bottom nav with four destinations', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
 
     await disposeApp(tester);
   });

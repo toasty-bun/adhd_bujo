@@ -61,6 +61,19 @@ String formatRelativeDay(DateTime day, {DateTime? today}) {
   return day.year == now.year ? date : '$date, ${day.year}';
 }
 
+/// A compact range of days, such as "Dec 21 \u2013 27", "Dec 28 \u2013 Jan 3"
+/// or "Dec 28 \u2013 Jan 3, 2027". The year appears only when the range isn't
+/// in the current one.
+String formatDayRange(DateTime first, DateTime last, {DateTime? today}) {
+  final year = (today ?? DateTime.now()).year;
+  final start = '${_monthAbbreviations[first.month - 1]} ${first.day}';
+  final end = first.month == last.month && first.year == last.year
+      ? '${last.day}'
+      : '${_monthAbbreviations[last.month - 1]} ${last.day}';
+  final range = '$start \u2013 $end';
+  return first.year == year && last.year == year ? range : '$range, ${last.year}';
+}
+
 /// "From yesterday", "From Friday", "From Nov 3": where a carried-over task
 /// came from.
 String formatFromDay(DateTime day, {DateTime? today}) {

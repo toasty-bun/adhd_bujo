@@ -1,28 +1,26 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../providers/selected_day_provider.dart';
 import '../../util/date_format.dart';
 import 'widgets/timeline_grid.dart';
 import 'widgets/unscheduled_panel.dart';
 
-class TimelineScreen extends StatefulWidget {
+class TimelineScreen extends ConsumerStatefulWidget {
   const TimelineScreen({super.key});
 
   @override
-  State<TimelineScreen> createState() => _TimelineScreenState();
+  ConsumerState<TimelineScreen> createState() => _TimelineScreenState();
 }
 
-class _TimelineScreenState extends State<TimelineScreen> {
-  /// The day being viewed, or null to follow the current day (so the view
-  /// moves on by itself past midnight).
-  DateTime? _selectedDay;
-
+class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   DateTime get _today => dateOnly(DateTime.now());
-  DateTime get _day => _selectedDay ?? _today;
 
-  void _select(DateTime day) {
-    final picked = dateOnly(day);
-    setState(() => _selectedDay = isSameDay(picked, _today) ? null : picked);
-  }
+  /// The day being viewed, shared with Today and Week.
+  DateTime get _day => effectiveDay(ref.read(selectedDayProvider));
+
+  void _select(DateTime day) =>
+      ref.read(selectedDayProvider.notifier).select(day);
 
   Future<void> _pickDay() async {
     final picked = await showDatePicker(
@@ -36,7 +34,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final day = _day;
+    final selected = ref.watch(selectedDayProvider);
+    final day = effectiveDay(selected);
 
     return Scaffold(
       appBar: AppBar(
@@ -54,11 +53,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
         centerTitle: true,
         actions: [
-          if (_selectedDay != null)
+          if (selected != null)
             IconButton(
               icon: const Icon(Icons.today),
               tooltip: 'Jump to today',
-              onPressed: () => setState(() => _selectedDay = null),
+              onPressed: () => ref.read(selectedDayProvider.notifier).jumpToToday(),
             ),
           IconButton(
             icon: const Icon(Icons.chevron_right),

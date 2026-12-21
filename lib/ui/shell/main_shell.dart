@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../collections/collections_screen.dart';
 import '../rapid_log/rapid_log_screen.dart';
 import '../timeline/timeline_screen.dart';
+import '../week/week_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -14,10 +15,12 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  static const _screens = [
-    RapidLogScreen(),
-    TimelineScreen(),
-    CollectionsScreen(),
+  late final _screens = [
+    const RapidLogScreen(),
+    const TimelineScreen(),
+    // Choosing a day in Week goes to it on Today.
+    WeekScreen(onOpenDay: () => setState(() => _index = 0)),
+    const CollectionsScreen(),
   ];
 
   @override
@@ -32,6 +35,10 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.view_timeline_outlined),
             label: 'Timeline',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_view_week_outlined),
+            label: 'Week',
           ),
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
