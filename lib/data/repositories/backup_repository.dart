@@ -7,7 +7,7 @@ import '../database.dart';
 import '../../util/habit_days.dart';
 import 'collection_repository.dart';
 
-/// Thrown when a backup file can't be read: not JSON, not an adhd_bujo backup,
+/// Thrown when a backup file can't be read: not JSON, not a Seseragi backup,
 /// from a newer app version, or internally inconsistent. Nothing is changed
 /// in the database when this is thrown.
 class BackupFormatException implements Exception {
@@ -27,6 +27,8 @@ class BackupSummary {
   final int collections;
 }
 
+/// The marker inside a backup file. It predates the app's name and stays as it
+/// is, so every backup ever made is still recognised.
 const _formatName = 'adhd_bujo_backup';
 
 /// Version of the backup *file* format. Independent of the database schema
@@ -159,7 +161,7 @@ class BackupRepository {
     }
     if (decoded is! Map<String, Object?> || decoded['format'] != _formatName) {
       throw const BackupFormatException(
-        'This is not an adhd_bujo backup file.',
+        'This is not a Seseragi backup file.',
       );
     }
 

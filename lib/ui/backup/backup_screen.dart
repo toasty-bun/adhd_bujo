@@ -54,7 +54,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
     final saved = await ref
         .read(backupFilesProvider)
-        .save(fileName: 'adhd_bujo_backup_$stamp.json', contents: json);
+        .save(fileName: 'seseragi_backup_$stamp.json', contents: json);
     if (saved) _say('Backed up ${_describe(summary)}.');
   });
 

@@ -1,4 +1,8 @@
-# adhd_bujo
+# Seseragi
+
+> The code still goes by its working name, `adhd_bujo`: the Dart package, the
+> Android package id, the Windows executable and the database file keep it for
+> now. Renaming those later is a separate, deliberate step (see "Naming" below).
 
 A bullet-journal style planner designed for ADHD brains: quick capture, one
 day at a time, and a gentle migrate-or-drop ritual instead of an ever-growing
@@ -172,3 +176,20 @@ test/            unit, repository, migration and widget tests
 
 `.claude/skills/run-adhd-bujo` describes how to build, launch and drive the
 Windows desktop app for manual checks.
+
+## Naming
+
+The app is called **Seseragi**. That name is used everywhere people see it:
+the app title, launcher and window names, notifications, backup file names
+(`seseragi_backup_YYYY-MM-DD.json`) and the web page title.
+
+What still says `adhd_bujo`, and why:
+
+- **The database file** (`adhd_bujo.sqlite`) and the **backup format marker**
+  inside backup files: renaming either would hide existing users' data or make
+  old backups unrecognisable.
+- **The Dart package** (`name:` in `pubspec.yaml`), the **Android package id**
+  (`com.example.adhd_bujo`), the **Windows/Linux executable** and the macOS
+  bundle: these can be renamed, but the package id in particular should be
+  chosen once, for release, and the `com.example` prefix must change anyway
+  before the app is published.

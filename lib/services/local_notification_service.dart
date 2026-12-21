@@ -37,7 +37,7 @@ class LocalNotificationService implements NotificationService {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(),
         windows: WindowsInitializationSettings(
-          appName: 'adhd_bujo',
+          appName: 'Seseragi',
           appUserModelId: 'Com.AdhdBujo.App',
           guid: '2a4742ac-6fc5-4ddf-968f-0ec45d27b50e',
         ),

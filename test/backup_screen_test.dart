@@ -94,7 +94,7 @@ void main() {
     expect(files.saved, hasLength(1));
     expect(
       files.saved.single.fileName,
-      matches(r'^adhd_bujo_backup_\d{4}-\d{2}-\d{2}\.json$'),
+      matches(r'^seseragi_backup_\d{4}-\d{2}-\d{2}\.json$'),
     );
     expect(files.saved.single.contents, contains('Buy milk'));
     expect(find.text('Backed up 1 entry and 0 collections.'), findsOneWidget);
