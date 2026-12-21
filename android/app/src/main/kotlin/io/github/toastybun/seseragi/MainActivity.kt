@@ -1,4 +1,4 @@
-package com.example.adhd_bujo
+package io.github.toastybun.seseragi
 
 import io.flutter.embedding.android.FlutterActivity
 

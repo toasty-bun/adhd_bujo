@@ -38,7 +38,7 @@ class LocalNotificationService implements NotificationService {
         iOS: DarwinInitializationSettings(),
         windows: WindowsInitializationSettings(
           appName: 'Seseragi',
-          appUserModelId: 'Com.AdhdBujo.App',
+          appUserModelId: 'IoGithubToastybun.Seseragi',
           guid: '2a4742ac-6fc5-4ddf-968f-0ec45d27b50e',
         ),
       ),
