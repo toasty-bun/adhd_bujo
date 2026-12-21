@@ -12,6 +12,11 @@ const _androidChannelName = 'Habit reminders';
 const _androidChannelDescription =
     'Daily reminders for your habit collections';
 
+const _entryChannelId = 'entry_reminders';
+const _entryChannelName = 'Timed entries';
+const _entryChannelDescription =
+    'Reminders before tasks and events you scheduled for a time';
+
 class LocalNotificationService implements NotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -155,6 +160,39 @@ class LocalNotificationService implements NotificationService {
     }
     await _plugin.cancel(id: id);
   }
+
+  @override
+  Future<void> scheduleReminderAt({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  }) async {
+    final when = tz.TZDateTime.from(at, tz.local);
+    // Past times are an error on some platforms and pointless on all.
+    if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: when,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _entryChannelId,
+          _entryChannelName,
+          channelDescription: _entryChannelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  @override
+  Future<void> cancelExactReminder(int id) => _plugin.cancel(id: id);
 
   tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);

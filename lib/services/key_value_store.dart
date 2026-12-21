@@ -8,6 +8,10 @@ abstract class KeyValueStore {
   Future<bool?> getBool(String key);
 
   Future<void> setBool(String key, bool value);
+
+  Future<int?> getInt(String key);
+
+  Future<void> setInt(String key, int value);
 }
 
 /// Stores settings as a small JSON object in one file. A missing or damaged
@@ -36,7 +40,18 @@ class FileKeyValueStore implements KeyValueStore {
   }
 
   @override
-  Future<void> setBool(String key, bool value) async {
+  Future<void> setBool(String key, bool value) => _set(key, value);
+
+  @override
+  Future<int?> getInt(String key) async {
+    final value = (await _load())[key];
+    return value is int ? value : null;
+  }
+
+  @override
+  Future<void> setInt(String key, int value) => _set(key, value);
+
+  Future<void> _set(String key, Object value) async {
     final file = await _file();
     final settings = await _load()
       ..[key] = value;

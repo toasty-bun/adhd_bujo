@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers/selected_day_provider.dart';
+import '../../providers/settings_providers.dart';
 import '../../util/date_format.dart';
+import 'widgets/reminder_settings_sheet.dart';
 import 'widgets/timeline_grid.dart';
 import 'widgets/unscheduled_panel.dart';
 
@@ -36,6 +38,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   Widget build(BuildContext context) {
     final selected = ref.watch(selectedDayProvider);
     final day = effectiveDay(selected);
+    final remindersOn =
+        ref.watch(entryReminderSettingsProvider).value?.enabled ?? true;
 
     return Scaffold(
       appBar: AppBar(
@@ -59,6 +63,15 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
               tooltip: 'Jump to today',
               onPressed: () => ref.read(selectedDayProvider.notifier).jumpToToday(),
             ),
+          IconButton(
+            icon: Icon(
+              remindersOn
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+            ),
+            tooltip: 'Reminders',
+            onPressed: () => showReminderSettingsSheet(context),
+          ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
             tooltip: 'Next day',

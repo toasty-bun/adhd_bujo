@@ -14,6 +14,18 @@ class ScheduledReminder {
   final int minute;
 }
 
+class ScheduledOnce {
+  const ScheduledOnce({
+    required this.title,
+    required this.body,
+    required this.at,
+  });
+
+  final String title;
+  final String body;
+  final DateTime at;
+}
+
 /// In-memory [NotificationService] double for tests — no platform channels
 /// involved, so it works in both repository and widget tests.
 class FakeNotificationService implements NotificationService {
@@ -22,13 +34,39 @@ class FakeNotificationService implements NotificationService {
   final Map<int, ScheduledReminder> scheduled = {};
   final List<int> cancelled = [];
 
+  /// One-time reminders by notification id.
+  final Map<int, ScheduledOnce> oneTime = {};
+  final List<int> cancelledExact = [];
+  int permissionRequests = 0;
+  int oneTimeScheduleCalls = 0;
+
   @override
   Future<void> initialize() async {
     initializeCalled = true;
   }
 
   @override
-  Future<bool> requestPermission() async => permissionGranted;
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return permissionGranted;
+  }
+
+  @override
+  Future<void> scheduleReminderAt({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  }) async {
+    oneTimeScheduleCalls++;
+    oneTime[id] = ScheduledOnce(title: title, body: body, at: at);
+  }
+
+  @override
+  Future<void> cancelExactReminder(int id) async {
+    oneTime.remove(id);
+    cancelledExact.add(id);
+  }
 
   @override
   Future<void> scheduleDailyReminder({

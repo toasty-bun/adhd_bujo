@@ -41,6 +41,11 @@ account, no server and no network access.
   no time yet (for today and future days); tap the clock on one to give it a
   slot. The grid scrolls to an entry you add or reschedule if it would
   otherwise be off screen.
+  **Reminders:** anything with a time (task, event or note) sends a
+  notification ahead of it, ten minutes by default. The bell on Timeline turns
+  it off or sets how early (at the time, 5, 10, 15, 30 or 60 minutes). Done,
+  dropped, moved or deleted entries cancel theirs, and the app asks for
+  notification permission the first time you add something with a time.
 - **Collections** – group entries. A *habit* collection creates its task for
   you each day, shows a streak and a history grid, and can have a daily
   reminder. A missed day is not back-filled; yesterday's unfinished habit task
@@ -122,7 +127,10 @@ Existing users' data must survive an update, so schema changes need care:
 
 ### Reminders
 
-Habit reminders repeat daily at the time you pick.
+Habit reminders repeat daily at the time you pick. (Reminders for
+entries with a time are one-off notifications kept in step with the journal by
+`EntryReminderSync`; their ids start at 1,000,000,000 so they never clash with
+the habit ones.)
 
 - **Android / iOS** use the platform's native daily repeat.
 - **Windows** cannot repeat a notification, but scheduled toasts are handed to

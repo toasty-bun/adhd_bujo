@@ -14,6 +14,13 @@ class _BrokenStore implements KeyValueStore {
   @override
   Future<void> setBool(String key, bool value) async =>
       throw StateError('disk on fire');
+
+  @override
+  Future<int?> getInt(String key) async => throw StateError('disk on fire');
+
+  @override
+  Future<void> setInt(String key, int value) async =>
+      throw StateError('disk on fire');
 }
 
 void main() {

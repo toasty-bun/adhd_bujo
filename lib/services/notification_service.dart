@@ -18,4 +18,17 @@ abstract class NotificationService {
   });
 
   Future<void> cancelReminder(int id);
+
+  /// Schedules (or reschedules, if [id] was already used) a one-time
+  /// notification for [at]. Does nothing if [at] has already passed.
+  Future<void> scheduleReminderAt({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  });
+
+  /// Cancels the notification with exactly this [id]. Unlike [cancelReminder],
+  /// which clears everything a habit reminder may have queued under it.
+  Future<void> cancelExactReminder(int id);
 }

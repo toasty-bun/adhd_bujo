@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../services/entry_reminders.dart';
+import 'entry_providers.dart';
+import 'notification_providers.dart';
 import '../services/key_value_store.dart';
 
 final settingsStoreProvider = Provider<KeyValueStore>((ref) {
@@ -62,3 +65,78 @@ final autoBackupEnabledProvider =
     AsyncNotifierProvider<AutoBackupEnabledNotifier, bool>(
       AutoBackupEnabledNotifier.new,
     );
+
+const entryRemindersEnabledKey = 'entryRemindersEnabled';
+const entryReminderLeadKey = 'entryReminderLeadMinutes';
+const entryReminderPermissionAskedKey = 'entryReminderPermissionAsked';
+
+/// The reminder settings for timed entries: on, ten minutes before, unless
+/// the user chose otherwise (or the settings can't be read).
+Future<EntryReminderSettings> readEntryReminderSettings(
+  KeyValueStore store,
+) async {
+  try {
+    return EntryReminderSettings(
+      enabled: await store.getBool(entryRemindersEnabledKey) ?? true,
+      leadMinutes:
+          await store.getInt(entryReminderLeadKey) ??
+          defaultEntryReminderLeadMinutes,
+    );
+  } catch (_) {
+    return const EntryReminderSettings();
+  }
+}
+
+class EntryReminderSettingsNotifier extends AsyncNotifier<EntryReminderSettings> {
+  @override
+  Future<EntryReminderSettings> build() =>
+      readEntryReminderSettings(ref.watch(settingsStoreProvider));
+
+  Future<void> setEnabled(bool enabled) async {
+    final current = await future;
+    await ref.read(settingsStoreProvider).setBool(
+      entryRemindersEnabledKey,
+      enabled,
+    );
+    state = AsyncData(
+      EntryReminderSettings(enabled: enabled, leadMinutes: current.leadMinutes),
+    );
+  }
+
+  Future<void> setLeadMinutes(int minutes) async {
+    final current = await future;
+    await ref.read(settingsStoreProvider).setInt(entryReminderLeadKey, minutes);
+    state = AsyncData(
+      EntryReminderSettings(enabled: current.enabled, leadMinutes: minutes),
+    );
+  }
+}
+
+final entryReminderSettingsProvider =
+    AsyncNotifierProvider<EntryReminderSettingsNotifier, EntryReminderSettings>(
+      EntryReminderSettingsNotifier.new,
+    );
+
+/// Reminders for entries that have a time, kept in step with the journal.
+final entryReminderSyncProvider = Provider<EntryReminderSync>((ref) {
+  final store = ref.watch(settingsStoreProvider);
+  final sync = EntryReminderSync(
+    entries: () => ref.read(entryRepositoryProvider).watchAll(),
+    notifications: ref.watch(notificationServiceProvider),
+    readSettings: () => readEntryReminderSettings(store),
+    wasPermissionAsked: () async {
+      try {
+        return await store.getBool(entryReminderPermissionAskedKey) ?? false;
+      } catch (_) {
+        return true; // can't tell, so don't ask
+      }
+    },
+    markPermissionAsked: () async {
+      try {
+        await store.setBool(entryReminderPermissionAskedKey, true);
+      } catch (_) {}
+    },
+  );
+  ref.onDispose(sync.stop);
+  return sync;
+});
