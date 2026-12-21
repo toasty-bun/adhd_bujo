@@ -14,7 +14,8 @@ const _pages = [
     'Write it down, move on',
     'Type a task, event or note on Today and press enter. Tap the bullet '
         'when it\'s done. What\'s unfinished waits for you the next day: '
-        'move it to today, or drop it. Nothing piles up.',
+        'move it to today, or drop it. Nothing piles up. Put a day or time in '
+        'the text, like "call mum tomorrow 3pm", and it goes there.',
   ),
   _WalkthroughPage(
     Icons.view_timeline_outlined,

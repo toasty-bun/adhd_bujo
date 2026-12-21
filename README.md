@@ -7,7 +7,10 @@ account, no server and no network access.
 
 ## Features
 
-- **Today** – one day's log at a time. Quick-add a task, event or note, tap
+- **Today** – one day's log at a time. Quick-add a task, event or note (a day
+  or time in the text, like "call mum tomorrow at 3pm" or "dentist on fri
+  9:30am", is understood and shown as a chip before you add it; tap its cross
+  to keep the text exactly as typed), tap
   the bullet to mark it done, and use the previous/next arrows or the date
   picker to move between days. Swipe an entry right to mark it done (or open
   again) and left to drop it.
