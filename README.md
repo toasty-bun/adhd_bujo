@@ -1,8 +1,7 @@
 # Seseragi
 
-> The code still goes by its working name, `adhd_bujo`: the Dart package, the
-> Android package id, the Windows executable and the database file keep it for
-> now. Renaming those later is a separate, deliberate step (see "Naming" below).
+> Seseragi was developed under the working name `adhd_bujo`. Two files keep
+> that name so nobody's data is lost (see "Naming" below).
 
 A bullet-journal style planner designed for ADHD brains: quick capture, one
 day at a time, and a gentle migrate-or-drop ritual instead of an ever-growing
@@ -174,22 +173,30 @@ test/            unit, repository, migration and widget tests
 
 ## Windows development
 
-`.claude/skills/run-adhd-bujo` describes how to build, launch and drive the
+`.claude/skills/run-seseragi` describes how to build, launch and drive the
 Windows desktop app for manual checks.
 
 ## Naming
 
-The app is called **Seseragi**. That name is used everywhere people see it:
-the app title, launcher and window names, notifications, backup file names
-(`seseragi_backup_YYYY-MM-DD.json`) and the web page title.
+The app is called **Seseragi**, everywhere: the app title, launcher and window
+names, notifications, backup file names (`seseragi_backup_YYYY-MM-DD.json`),
+the Dart package (`seseragi`), and the executables (`seseragi.exe` on Windows,
+`seseragi` on Linux, `Seseragi.app` on macOS).
+
+Its identifier is **`io.github.toastybun.seseragi`**: the Android package and
+application id, the iOS and macOS bundle id, the Linux application id, and (as
+`io.github.toastybun`) the company name on Windows and macOS. Treat it as
+permanent: it can't be changed once the app is published, and it replaced the
+`com.example` placeholder, which Google Play rejects. Changing it makes
+installs of an earlier build a different app to the device, so they have to be
+uninstalled and don't carry their data across.
 
 What still says `adhd_bujo`, and why:
 
-- **The database file** (`adhd_bujo.sqlite`) and the **backup format marker**
-  inside backup files: renaming either would hide existing users' data or make
-  old backups unrecognisable.
-- **The Dart package** (`name:` in `pubspec.yaml`), the **Android package id**
-  (`com.example.adhd_bujo`), the **Windows/Linux executable** and the macOS
-  bundle: these can be renamed, but the package id in particular should be
-  chosen once, for release, and the `com.example` prefix must change anyway
-  before the app is published.
+- **The database file** (`adhd_bujo.sqlite`): renaming it would make the app
+  look empty to anyone who already has data. It is never shown to users.
+- **The backup format marker** (`"format": "adhd_bujo_backup"` inside backup
+  files): so every backup ever made is still recognised, and new ones can be
+  read by older versions.
+- Your own checkout folder, if you cloned it under the old name; that is
+  yours to rename.
