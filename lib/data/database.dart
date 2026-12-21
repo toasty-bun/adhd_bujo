@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../services/data_directory.dart';
 import 'daos/collections_dao.dart';
 import 'daos/entries_dao.dart';
 
@@ -98,8 +98,8 @@ class AppDatabase extends _$AppDatabase {
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'adhd_bujo.sqlite'));
+    final dbFolder = await appDataDirectory();
+    final file = File(p.join(dbFolder.path, databaseFileName));
     return NativeDatabase.createInBackground(file);
   });
 }

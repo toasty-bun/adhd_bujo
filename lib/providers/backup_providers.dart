@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../data/repositories/backup_repository.dart';
 import '../services/auto_backup_service.dart';
 import '../services/backup_archive.dart';
+import '../services/data_directory.dart';
 import '../services/backup_files.dart';
 import 'collection_providers.dart';
 import 'database_provider.dart';
@@ -29,8 +29,8 @@ final backupFilesProvider = Provider<BackupFiles>((ref) {
 /// database.
 final backupArchiveProvider = Provider<BackupArchive>((ref) {
   return DirectoryBackupArchive(() async {
-    final documents = await getApplicationDocumentsDirectory();
-    return Directory(p.join(documents.path, 'backups'));
+    final folder = await appDataDirectory();
+    return Directory(p.join(folder.path, backupsFolderName));
   });
 });
 

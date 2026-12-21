@@ -115,8 +115,8 @@ on an Android emulator and an iOS simulator, on pushes and pull requests to
 - **State:** [Riverpod](https://riverpod.dev). Providers live in
   `lib/providers`.
 - **Storage:** [drift](https://drift.simonbinder.eu) on SQLite, in
-  `lib/data`. The database file is `adhd_bujo.sqlite` in the platform's
-  application documents directory.
+  `lib/data`. The database, `settings.json` and the automatic `backups/` all
+  live in one data folder (see "Where the data lives" below).
 - **UI:** `lib/ui`, one folder per screen (`rapid_log` is the Today tab).
 - **Notifications:** `flutter_local_notifications`, behind a small
   `NotificationService` interface (`lib/services`) so tests use a fake.
@@ -200,3 +200,27 @@ What still says `adhd_bujo`, and why:
   read by older versions.
 - Your own checkout folder, if you cloned it under the old name; that is
   yours to rename.
+
+## Where the data lives
+
+| Platform | Folder |
+| --- | --- |
+| Android, iOS | the app's private documents folder (nothing else can see it) |
+| Windows | `%APPDATA%\io.github.toastybun\Seseragi` |
+| macOS | `~/Library/Application Support/io.github.toastybun.seseragi` |
+| Linux | `~/.local/share/io.github.toastybun.seseragi` |
+
+On Windows, macOS and Linux the "documents folder" is the person's own
+Documents folder, so earlier builds left `adhd_bujo.sqlite`, `settings.json`
+and a `backups` folder lying in it. On first launch the app now **copies** those
+into its own folder (`lib/services/data_directory.dart`):
+
+- It only copies. Nothing in Documents is deleted or changed, so the old files
+  are a safety net you can remove yourself once you're happy.
+- The database goes last, and its arrival means "done": an interrupted move
+  starts over, a finished one is never repeated, and the app never overwrites
+  data it has since written.
+- If the copy can't be made, the app carries on in the old folder for that run
+  and tries again next time.
+- Only the app's own files are touched, never anything else in Documents.
+

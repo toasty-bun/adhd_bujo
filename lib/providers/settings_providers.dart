@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../services/data_directory.dart';
 import '../services/entry_reminders.dart';
 import 'entry_providers.dart';
 import 'notification_providers.dart';
@@ -11,8 +11,8 @@ import '../services/key_value_store.dart';
 
 final settingsStoreProvider = Provider<KeyValueStore>((ref) {
   return FileKeyValueStore(() async {
-    final documents = await getApplicationDocumentsDirectory();
-    return File(p.join(documents.path, 'settings.json'));
+    final folder = await appDataDirectory();
+    return File(p.join(folder.path, settingsFileName));
   });
 });
 
