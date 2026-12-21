@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/database.dart';
 import '../../../providers/entry_providers.dart';
+import '../../../util/habit_days.dart';
 import '../../../util/habit_streak.dart';
 
 class CollectionTile extends ConsumerWidget {
@@ -21,9 +22,12 @@ class CollectionTile extends ConsumerWidget {
 
     HabitStreakStats? streak;
     if (isHabit) {
-      final entriesAsync = ref.watch(entriesByCollectionProvider(collection.id));
+      final entriesAsync = ref.watch(
+        entriesByCollectionProvider(collection.id),
+      );
       streak = entriesAsync.maybeWhen(
-        data: calculateHabitStreak,
+        data: (entries) =>
+            calculateHabitStreak(entries, weekdays: collection.habitWeekdays),
         orElse: () => null,
       );
     }
@@ -32,6 +36,9 @@ class CollectionTile extends ConsumerWidget {
       onTap: onTap,
       leading: CircleAvatar(backgroundColor: Color(collection.color)),
       title: Text(collection.name),
+      subtitle: isHabit && collection.habitWeekdays != null
+          ? Text(describeHabitDays(collection.habitWeekdays))
+          : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

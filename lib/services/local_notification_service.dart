@@ -9,8 +9,7 @@ import 'reminder_schedule.dart';
 
 const _androidChannelId = 'habit_reminders';
 const _androidChannelName = 'Habit reminders';
-const _androidChannelDescription =
-    'Daily reminders for your habit collections';
+const _androidChannelDescription = 'Daily reminders for your habit collections';
 
 const _entryChannelId = 'entry_reminders';
 const _entryChannelName = 'Timed entries';
@@ -63,7 +62,11 @@ class LocalNotificationService implements NotificationService {
           IOSFlutterLocalNotificationsPlugin
         >();
     if (ios != null) {
-      return await ios.requestPermissions(alert: true, badge: true, sound: true) ??
+      return await ios.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
           false;
     }
 
@@ -78,7 +81,11 @@ class LocalNotificationService implements NotificationService {
     required String body,
     required int hour,
     required int minute,
+    Set<int>? weekdays,
   }) async {
+    // Every day is the same as no restriction.
+    final days = weekdays == null || weekdays.length >= 7 ? null : weekdays;
+
     if (defaultTargetPlatform == TargetPlatform.windows) {
       await _scheduleWindowsReminders(
         id: id,
@@ -86,31 +93,58 @@ class LocalNotificationService implements NotificationService {
         body: body,
         hour: hour,
         minute: minute,
+        weekdays: days,
       );
       return;
     }
 
-    final scheduled = _nextInstanceOf(hour, minute);
+    // Replace whatever was queued before: a daily one becoming weekly, or the
+    // other way round, would otherwise leave the old notifications behind.
+    await cancelReminder(id);
 
-    await _plugin.zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: scheduled,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _androidChannelId,
-          _androidChannelName,
-          channelDescription: _androidChannelDescription,
-        ),
-        iOS: DarwinNotificationDetails(),
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _androidChannelId,
+        _androidChannelName,
+        channelDescription: _androidChannelDescription,
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      iOS: DarwinNotificationDetails(),
+    );
+
+    if (days == null) {
       // Android/iOS/macOS repeat natively at this time every day. Windows
       // can't, so it queues a window of days instead; see
       // _scheduleWindowsReminders.
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: _nextInstanceOf(hour, minute),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+      return;
+    }
+
+    // Some days only: one notification per day, each repeating weekly.
+    for (final weekday in days) {
+      await _plugin.zonedSchedule(
+        id: weeklyReminderId(id, weekday),
+        title: title,
+        body: body,
+        scheduledDate: nextWeekdayOccurrence(
+          location: tz.local,
+          now: tz.TZDateTime.now(tz.local),
+          weekday: weekday,
+          hour: hour,
+          minute: minute,
+        ),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
+    }
   }
 
   /// Windows has no repeating notifications, but scheduled toasts are handed
@@ -124,6 +158,7 @@ class LocalNotificationService implements NotificationService {
     required String body,
     required int hour,
     required int minute,
+    Set<int>? weekdays,
   }) async {
     // Replace whatever was queued before, e.g. for an old reminder time.
     await cancelReminder(id);
@@ -133,6 +168,7 @@ class LocalNotificationService implements NotificationService {
       now: tz.TZDateTime.now(tz.local),
       hour: hour,
       minute: minute,
+      weekdays: weekdays,
     );
     for (var day = 0; day < times.length; day++) {
       try {
@@ -159,6 +195,9 @@ class LocalNotificationService implements NotificationService {
       return;
     }
     await _plugin.cancel(id: id);
+    for (var weekday = 1; weekday <= 7; weekday++) {
+      await _plugin.cancel(id: weeklyReminderId(id, weekday));
+    }
   }
 
   @override
@@ -196,7 +235,14 @@ class LocalNotificationService implements NotificationService {
 
   tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (scheduled.isBefore(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }

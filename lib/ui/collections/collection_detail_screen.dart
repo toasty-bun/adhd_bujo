@@ -12,6 +12,7 @@ import '../common/quick_add_bar.dart';
 import '../common/visible_entries.dart';
 import '../rapid_log/widgets/entry_tile.dart';
 import 'widgets/habit_reminder_row.dart';
+import 'widgets/habit_schedule_row.dart';
 import 'widgets/habit_streak_view.dart';
 
 class CollectionDetailScreen extends ConsumerWidget {
@@ -69,10 +70,15 @@ class CollectionDetailScreen extends ConsumerWidget {
           if (collectionAsync.value?.templateType ==
               CollectionTemplateType.habit) ...[
             entriesAsync.maybeWhen(
-              data: (entries) =>
-                  HabitStreakView(stats: calculateHabitStreak(entries)),
+              data: (entries) => HabitStreakView(
+                stats: calculateHabitStreak(
+                  entries,
+                  weekdays: collectionAsync.value!.habitWeekdays,
+                ),
+              ),
               orElse: () => const SizedBox.shrink(),
             ),
+            HabitScheduleRow(collection: collectionAsync.value!),
             HabitReminderRow(collection: collectionAsync.value!),
           ],
           Expanded(

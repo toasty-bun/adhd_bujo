@@ -87,6 +87,17 @@ class $CollectionsTable extends Collections
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _habitWeekdaysMeta = const VerificationMeta(
+    'habitWeekdays',
+  );
+  @override
+  late final GeneratedColumn<int> habitWeekdays = GeneratedColumn<int>(
+    'habit_weekdays',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -96,6 +107,7 @@ class $CollectionsTable extends Collections
     createdAt,
     lastGeneratedDate,
     reminderMinutesSinceMidnight,
+    habitWeekdays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -152,6 +164,15 @@ class $CollectionsTable extends Collections
         ),
       );
     }
+    if (data.containsKey('habit_weekdays')) {
+      context.handle(
+        _habitWeekdaysMeta,
+        habitWeekdays.isAcceptableOrUnknown(
+          data['habit_weekdays']!,
+          _habitWeekdaysMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -191,6 +212,10 @@ class $CollectionsTable extends Collections
         DriftSqlType.int,
         data['${effectivePrefix}reminder_minutes_since_midnight'],
       ),
+      habitWeekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}habit_weekdays'],
+      ),
     );
   }
 
@@ -219,6 +244,10 @@ class Collection extends DataClass implements Insertable<Collection> {
   /// Minutes since midnight (0-1439) for this habit's daily reminder, or
   /// null if no reminder is set.
   final int? reminderMinutesSinceMidnight;
+
+  /// The weekdays a habit runs on, as a bitmask (bit 0 = Monday), or null for
+  /// every day. See `util/habit_days.dart`.
+  final int? habitWeekdays;
   const Collection({
     required this.id,
     required this.name,
@@ -227,6 +256,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     required this.createdAt,
     this.lastGeneratedDate,
     this.reminderMinutesSinceMidnight,
+    this.habitWeekdays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -248,6 +278,9 @@ class Collection extends DataClass implements Insertable<Collection> {
         reminderMinutesSinceMidnight,
       );
     }
+    if (!nullToAbsent || habitWeekdays != null) {
+      map['habit_weekdays'] = Variable<int>(habitWeekdays);
+    }
     return map;
   }
 
@@ -265,6 +298,9 @@ class Collection extends DataClass implements Insertable<Collection> {
           reminderMinutesSinceMidnight == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderMinutesSinceMidnight),
+      habitWeekdays: habitWeekdays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(habitWeekdays),
     );
   }
 
@@ -287,6 +323,7 @@ class Collection extends DataClass implements Insertable<Collection> {
       reminderMinutesSinceMidnight: serializer.fromJson<int?>(
         json['reminderMinutesSinceMidnight'],
       ),
+      habitWeekdays: serializer.fromJson<int?>(json['habitWeekdays']),
     );
   }
   @override
@@ -304,6 +341,7 @@ class Collection extends DataClass implements Insertable<Collection> {
       'reminderMinutesSinceMidnight': serializer.toJson<int?>(
         reminderMinutesSinceMidnight,
       ),
+      'habitWeekdays': serializer.toJson<int?>(habitWeekdays),
     };
   }
 
@@ -315,6 +353,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     DateTime? createdAt,
     Value<DateTime?> lastGeneratedDate = const Value.absent(),
     Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+    Value<int?> habitWeekdays = const Value.absent(),
   }) => Collection(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -327,6 +366,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     reminderMinutesSinceMidnight: reminderMinutesSinceMidnight.present
         ? reminderMinutesSinceMidnight.value
         : this.reminderMinutesSinceMidnight,
+    habitWeekdays: habitWeekdays.present
+        ? habitWeekdays.value
+        : this.habitWeekdays,
   );
   Collection copyWithCompanion(CollectionsCompanion data) {
     return Collection(
@@ -343,6 +385,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       reminderMinutesSinceMidnight: data.reminderMinutesSinceMidnight.present
           ? data.reminderMinutesSinceMidnight.value
           : this.reminderMinutesSinceMidnight,
+      habitWeekdays: data.habitWeekdays.present
+          ? data.habitWeekdays.value
+          : this.habitWeekdays,
     );
   }
 
@@ -355,7 +400,10 @@ class Collection extends DataClass implements Insertable<Collection> {
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastGeneratedDate: $lastGeneratedDate, ')
-          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
+          ..write(
+            'reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight, ',
+          )
+          ..write('habitWeekdays: $habitWeekdays')
           ..write(')'))
         .toString();
   }
@@ -369,6 +417,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     createdAt,
     lastGeneratedDate,
     reminderMinutesSinceMidnight,
+    habitWeekdays,
   );
   @override
   bool operator ==(Object other) =>
@@ -381,7 +430,8 @@ class Collection extends DataClass implements Insertable<Collection> {
           other.createdAt == this.createdAt &&
           other.lastGeneratedDate == this.lastGeneratedDate &&
           other.reminderMinutesSinceMidnight ==
-              this.reminderMinutesSinceMidnight);
+              this.reminderMinutesSinceMidnight &&
+          other.habitWeekdays == this.habitWeekdays);
 }
 
 class CollectionsCompanion extends UpdateCompanion<Collection> {
@@ -392,6 +442,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> lastGeneratedDate;
   final Value<int?> reminderMinutesSinceMidnight;
+  final Value<int?> habitWeekdays;
   const CollectionsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -400,6 +451,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
     this.reminderMinutesSinceMidnight = const Value.absent(),
+    this.habitWeekdays = const Value.absent(),
   });
   CollectionsCompanion.insert({
     this.id = const Value.absent(),
@@ -409,6 +461,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
     this.reminderMinutesSinceMidnight = const Value.absent(),
+    this.habitWeekdays = const Value.absent(),
   }) : name = Value(name),
        color = Value(color),
        templateType = Value(templateType);
@@ -420,6 +473,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? lastGeneratedDate,
     Expression<int>? reminderMinutesSinceMidnight,
+    Expression<int>? habitWeekdays,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -430,6 +484,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       if (lastGeneratedDate != null) 'last_generated_date': lastGeneratedDate,
       if (reminderMinutesSinceMidnight != null)
         'reminder_minutes_since_midnight': reminderMinutesSinceMidnight,
+      if (habitWeekdays != null) 'habit_weekdays': habitWeekdays,
     });
   }
 
@@ -441,6 +496,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? lastGeneratedDate,
     Value<int?>? reminderMinutesSinceMidnight,
+    Value<int?>? habitWeekdays,
   }) {
     return CollectionsCompanion(
       id: id ?? this.id,
@@ -451,6 +507,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       lastGeneratedDate: lastGeneratedDate ?? this.lastGeneratedDate,
       reminderMinutesSinceMidnight:
           reminderMinutesSinceMidnight ?? this.reminderMinutesSinceMidnight,
+      habitWeekdays: habitWeekdays ?? this.habitWeekdays,
     );
   }
 
@@ -482,6 +539,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
         reminderMinutesSinceMidnight.value,
       );
     }
+    if (habitWeekdays.present) {
+      map['habit_weekdays'] = Variable<int>(habitWeekdays.value);
+    }
     return map;
   }
 
@@ -494,7 +554,10 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastGeneratedDate: $lastGeneratedDate, ')
-          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
+          ..write(
+            'reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight, ',
+          )
+          ..write('habitWeekdays: $habitWeekdays')
           ..write(')'))
         .toString();
   }
@@ -1107,6 +1170,7 @@ typedef $$CollectionsTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
       Value<int?> reminderMinutesSinceMidnight,
+      Value<int?> habitWeekdays,
     });
 typedef $$CollectionsTableUpdateCompanionBuilder =
     CollectionsCompanion Function({
@@ -1117,6 +1181,7 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
       Value<int?> reminderMinutesSinceMidnight,
+      Value<int?> habitWeekdays,
     });
 
 final class $$CollectionsTableReferences
@@ -1192,6 +1257,11 @@ class $$CollectionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> entriesRefs(
     Expression<bool> Function($$EntriesTableFilterComposer f) f,
   ) {
@@ -1261,6 +1331,11 @@ class $$CollectionsTableOrderingComposer
     column: $table.reminderMinutesSinceMidnight,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CollectionsTableAnnotationComposer
@@ -1297,6 +1372,11 @@ class $$CollectionsTableAnnotationComposer
 
   GeneratedColumn<int> get reminderMinutesSinceMidnight => $composableBuilder(
     column: $table.reminderMinutesSinceMidnight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
     builder: (column) => column,
   );
 
@@ -1362,6 +1442,7 @@ class $$CollectionsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
                 Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+                Value<int?> habitWeekdays = const Value.absent(),
               }) => CollectionsCompanion(
                 id: id,
                 name: name,
@@ -1370,6 +1451,7 @@ class $$CollectionsTableTableManager
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
                 reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
+                habitWeekdays: habitWeekdays,
               ),
           createCompanionCallback:
               ({
@@ -1380,6 +1462,7 @@ class $$CollectionsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
                 Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+                Value<int?> habitWeekdays = const Value.absent(),
               }) => CollectionsCompanion.insert(
                 id: id,
                 name: name,
@@ -1388,6 +1471,7 @@ class $$CollectionsTableTableManager
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
                 reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
+                habitWeekdays: habitWeekdays,
               ),
           withReferenceMapper: (p0) => p0
               .map(

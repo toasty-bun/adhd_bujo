@@ -53,6 +53,10 @@ class Collections extends Table {
   /// Minutes since midnight (0-1439) for this habit's daily reminder, or
   /// null if no reminder is set.
   IntColumn get reminderMinutesSinceMidnight => integer().nullable()();
+
+  /// The weekdays a habit runs on, as a bitmask (bit 0 = Monday), or null for
+  /// every day. See `util/habit_days.dart`.
+  IntColumn get habitWeekdays => integer().nullable()();
 }
 
 @DriftDatabase(
@@ -65,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +85,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.addColumn(entries, entries.plannedDate);
+          }
+          if (from < 5) {
+            await m.addColumn(collections, collections.habitWeekdays);
           }
         },
         beforeOpen: (details) async {

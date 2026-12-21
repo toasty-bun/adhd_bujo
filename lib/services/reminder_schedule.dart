@@ -14,8 +14,39 @@ const _windowsIdStride = 1000000;
 int windowsReminderId(int collectionId, int dayIndex) =>
     collectionId + dayIndex * _windowsIdStride;
 
-/// The next [days] occurrences of [hour]:[minute] local time, one per day,
-/// starting with today if that time hasn't passed yet and tomorrow otherwise.
+/// Notification id for one weekday of a habit that repeats weekly on Android,
+/// iOS and macOS (a habit that runs only some days needs one repeating
+/// notification per day). Far from the ids above and from entry reminders.
+int weeklyReminderId(int collectionId, int weekday) =>
+    collectionId + weekday * 100000000;
+
+/// The next time it is [hour]:[minute] on [weekday] (1 = Monday), at or after
+/// [now]'s next such moment, built from calendar dates so daylight saving
+/// can't shift it.
+tz.TZDateTime nextWeekdayOccurrence({
+  required tz.Location location,
+  required tz.TZDateTime now,
+  required int weekday,
+  required int hour,
+  required int minute,
+}) {
+  var day = tz.TZDateTime(location, now.year, now.month, now.day, hour, minute);
+  while (day.weekday != weekday || !day.isAfter(now)) {
+    day = tz.TZDateTime(
+      location,
+      day.year,
+      day.month,
+      day.day + 1,
+      hour,
+      minute,
+    );
+  }
+  return day;
+}
+
+/// The occurrences of [hour]:[minute] local time within the next [days] days,
+/// one per day, starting with today if that time hasn't passed yet and
+/// tomorrow otherwise. With [weekdays] (1 = Monday), only those weekdays.
 ///
 /// Each is built from the calendar date rather than by adding 24 hours, so
 /// the reminder stays at the same wall-clock time across daylight saving
@@ -26,18 +57,35 @@ List<tz.TZDateTime> upcomingDailyTimes({
   required int hour,
   required int minute,
   int days = windowsReminderDaysAhead,
+  Set<int>? weekdays,
 }) {
-  final today = tz.TZDateTime(location, now.year, now.month, now.day, hour, minute);
+  final today = tz.TZDateTime(
+    location,
+    now.year,
+    now.month,
+    now.day,
+    hour,
+    minute,
+  );
   final firstDayOffset = today.isBefore(now) ? 1 : 0;
   return [
     for (var i = 0; i < days; i++)
-      tz.TZDateTime(
-        location,
-        now.year,
-        now.month,
-        now.day + firstDayOffset + i,
-        hour,
-        minute,
-      ),
+      if (weekdays == null ||
+          weekdays.contains(
+            tz.TZDateTime(
+              location,
+              now.year,
+              now.month,
+              now.day + firstDayOffset + i,
+            ).weekday,
+          ))
+        tz.TZDateTime(
+          location,
+          now.year,
+          now.month,
+          now.day + firstDayOffset + i,
+          hour,
+          minute,
+        ),
   ];
 }

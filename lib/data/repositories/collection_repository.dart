@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../services/notification_service.dart';
 import '../../util/date_format.dart';
+import '../../util/habit_days.dart';
 import '../daos/collections_dao.dart';
 import '../database.dart';
 import 'entry_repository.dart';
@@ -16,8 +17,8 @@ class CollectionRepository {
     this._entryRepository,
     this._notificationService, {
     DateTime Function()? clock,
-  })  : _dao = db.collectionsDao,
-        _clock = clock ?? DateTime.now;
+  }) : _dao = db.collectionsDao,
+       _clock = clock ?? DateTime.now;
 
   final CollectionsDao _dao;
   final EntryRepository _entryRepository;
@@ -28,12 +29,18 @@ class CollectionRepository {
     required String name,
     required int color,
     required CollectionTemplateType templateType,
+    Set<int>? habitWeekdays,
   }) async {
     final id = await _dao.insertCollection(
       CollectionsCompanion.insert(
         name: name,
         color: color,
         templateType: templateType,
+        habitWeekdays: Value(
+          templateType == CollectionTemplateType.habit
+              ? weekdaysToMask(habitWeekdays)
+              : null,
+        ),
       ),
     );
 
@@ -74,6 +81,21 @@ class CollectionRepository {
     }
   }
 
+  /// Changes which days a habit runs on ([days] uses 1 = Monday; an empty set
+  /// or all seven means every day). Today's task appears if today is now one of
+  /// them, and the reminder, if there is one, follows the new days.
+  Future<void> setHabitWeekdays(int collectionId, Set<int> days) async {
+    final collection = await _dao.getById(collectionId);
+    if (collection == null) return;
+
+    final updated = collection.copyWith(
+      habitWeekdays: Value(weekdaysToMask(days)),
+    );
+    await _dao.updateCollection(updated);
+    await _generateEntryIfDue(updated);
+    await _scheduleReminderFor(updated);
+  }
+
   /// Sets (or changes) a collection's daily reminder time. Requests
   /// notification permission first; returns false without changing anything
   /// if permission is denied.
@@ -94,12 +116,10 @@ class CollectionRepository {
         reminderMinutesSinceMidnight: Value(minutesSinceMidnight),
       ),
     );
-    await _notificationService.scheduleDailyReminder(
-      id: collectionId,
-      title: collection.name,
-      body: 'Time for your habit: ${collection.name}',
-      hour: hour,
-      minute: minute,
+    await _scheduleReminderFor(
+      collection.copyWith(
+        reminderMinutesSinceMidnight: Value(minutesSinceMidnight),
+      ),
     );
     return true;
   }
@@ -109,9 +129,7 @@ class CollectionRepository {
     if (collection == null) return;
 
     await _dao.updateCollection(
-      collection.copyWith(
-        reminderMinutesSinceMidnight: const Value(null),
-      ),
+      collection.copyWith(reminderMinutesSinceMidnight: const Value(null)),
     );
     await _notificationService.cancelReminder(collectionId);
   }
@@ -123,30 +141,45 @@ class CollectionRepository {
   Future<void> rescheduleAllReminders() async {
     final collections = await _dao.getAll();
     for (final collection in collections) {
-      final minutes = collection.reminderMinutesSinceMidnight;
-      if (collection.templateType == CollectionTemplateType.habit &&
-          minutes != null) {
-        await _notificationService.scheduleDailyReminder(
-          id: collection.id,
-          title: collection.name,
-          body: 'Time for your habit: ${collection.name}',
-          hour: minutes ~/ 60,
-          minute: minutes % 60,
-        );
+      if (collection.templateType == CollectionTemplateType.habit) {
+        await _scheduleReminderFor(collection);
       }
     }
   }
 
-  Future<void> _generateEntryIfDue(Collection collection) async {
-    final today = dateOnly(_clock());
-    final last = collection.lastGeneratedDate;
-    if (last != null && isSameDay(last, today)) return;
+  /// Schedules [collection]'s reminder on the days it runs, if it has one.
+  Future<void> _scheduleReminderFor(Collection collection) async {
+    final minutes = collection.reminderMinutesSinceMidnight;
+    if (minutes == null) return;
 
+    await _notificationService.scheduleDailyReminder(
+      id: collection.id,
+      title: collection.name,
+      body: 'Time for your habit: ${collection.name}',
+      hour: minutes ~/ 60,
+      minute: minutes % 60,
+      weekdays: collection.habitWeekdays == null
+          ? null
+          : maskToWeekdays(collection.habitWeekdays),
+    );
+  }
+
+  Future<void> _generateEntryIfDue(Collection collection) async {
+    final now = _clock();
+    final today = dateOnly(now);
+
+    // Whatever was left open from an earlier day is stale, whether or not the
+    // habit runs today.
     await _entryRepository.dropStaleOpenTasks(
       collectionId: collection.id,
       content: collection.name,
       before: today,
     );
+
+    if (!habitRunsOn(collection.habitWeekdays, today.weekday)) return;
+
+    final last = collection.lastGeneratedDate;
+    if (last != null && isSameDay(last, today)) return;
 
     await _entryRepository.createEntry(
       content: collection.name,

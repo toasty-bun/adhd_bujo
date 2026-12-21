@@ -6,12 +6,16 @@ class ScheduledReminder {
     required this.body,
     required this.hour,
     required this.minute,
+    this.weekdays,
   });
 
   final String title;
   final String body;
   final int hour;
   final int minute;
+
+  /// Null means every day.
+  final Set<int>? weekdays;
 }
 
 class ScheduledOnce {
@@ -75,12 +79,14 @@ class FakeNotificationService implements NotificationService {
     required String body,
     required int hour,
     required int minute,
+    Set<int>? weekdays,
   }) async {
     scheduled[id] = ScheduledReminder(
       title: title,
       body: body,
       hour: hour,
       minute: minute,
+      weekdays: weekdays,
     );
   }
 

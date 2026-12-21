@@ -53,6 +53,20 @@ CREATE TABLE collections (
   reminder_minutes_since_midnight INTEGER NULL
 )''';
 
+// v5 added collections.habit_weekdays.
+const _collectionsV5Ddl = '''
+CREATE TABLE collections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  name TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  template_type INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+    DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)),
+  last_generated_date INTEGER NULL,
+  reminder_minutes_since_midnight INTEGER NULL,
+  habit_weekdays INTEGER NULL
+)''';
+
 // v4 added entries.planned_date.
 const _entriesV4Ddl = '''
 CREATE TABLE entries (
@@ -81,17 +95,19 @@ NativeDatabase _oldDatabase(int version) {
         2 => _collectionsV2Ddl,
         _ => _collectionsV3Ddl,
       });
-      raw.execute(_entriesV1Ddl);
+      raw.execute(version >= 4 ? _entriesV4Ddl : _entriesV1Ddl);
       switch (version) {
         case 1:
           raw.execute('''
             INSERT INTO collections (id, name, color, template_type, created_at)
             VALUES (1, 'Drink Water', 4280391411, 0, $_created)''');
         case 2:
-          raw.execute('''
+          raw.execute(
+            '''
             INSERT INTO collections
               (id, name, color, template_type, created_at, last_generated_date)
-            VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated)''');
+            VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated)''',
+          );
         default:
           raw.execute('''
             INSERT INTO collections
@@ -117,8 +133,9 @@ Future<List<Map<String, Object?>>> _tableShape(
   String table,
 ) async {
   final columns = await db.customSelect('PRAGMA table_info($table)').get();
-  final foreignKeys =
-      await db.customSelect('PRAGMA foreign_key_list($table)').get();
+  final foreignKeys = await db
+      .customSelect('PRAGMA foreign_key_list($table)')
+      .get();
   return [
     for (final c in columns)
       {
@@ -148,7 +165,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  for (final from in [1, 2, 3]) {
+  for (final from in [1, 2, 3, 4]) {
     group('upgrading from schema v$from', () {
       late AppDatabase db;
 
@@ -195,7 +212,7 @@ void main() {
 
         expect(
           collection.reminderMinutesSinceMidnight,
-          from == 3 ? 480 : isNull,
+          from >= 3 ? 480 : isNull,
         );
         expect(
           collection.lastGeneratedDate,
@@ -203,6 +220,12 @@ void main() {
               ? isNull
               : DateTime.fromMillisecondsSinceEpoch(_generated * 1000),
         );
+      });
+
+      test('existing collections run every day', () async {
+        final collections = await db.select(db.collections).get();
+
+        expect(collections.map((c) => c.habitWeekdays), everyElement(isNull));
       });
 
       test('existing entries have no planned date', () async {
@@ -224,25 +247,25 @@ void main() {
           510,
         );
 
-        final entry = await (db.select(db.entries)
-              ..where((e) => e.id.equals(2)))
-            .getSingle();
+        final entry = await (db.select(
+          db.entries,
+        )..where((e) => e.id.equals(2))).getSingle();
         final planned = DateTime(2030, 1, 15);
         await db.entriesDao.updateEntry(
           entry.copyWith(plannedDate: Value(planned)),
         );
-        final reread = await (db.select(db.entries)
-              ..where((e) => e.id.equals(2)))
-            .getSingle();
+        final reread = await (db.select(
+          db.entries,
+        )..where((e) => e.id.equals(2))).getSingle();
         expect(reread.plannedDate, planned);
       });
 
       test('foreign keys are enforced after the upgrade', () async {
         await db.collectionsDao.deleteCollection(1);
 
-        final entry = await (db.select(db.entries)
-              ..where((e) => e.id.equals(1)))
-            .getSingle();
+        final entry = await (db.select(
+          db.entries,
+        )..where((e) => e.id.equals(1))).getSingle();
         expect(entry.collectionId, isNull);
       });
 
@@ -268,37 +291,41 @@ void main() {
     expect(await _userVersion(db), db.schemaVersion);
   });
 
-  test('opening a database already at the current version changes nothing',
-      () async {
-    final db = AppDatabase.forTesting(
-      NativeDatabase.memory(
-        setup: (raw) {
-          raw.execute(_collectionsV3Ddl);
-          raw.execute(_entriesV4Ddl);
-          raw.execute('''
+  test(
+    'opening a database already at the current version changes nothing',
+    () async {
+      final db = AppDatabase.forTesting(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(_collectionsV5Ddl);
+            raw.execute(_entriesV4Ddl);
+            raw.execute('''
             INSERT INTO collections
               (id, name, color, template_type, created_at,
-               last_generated_date, reminder_minutes_since_midnight)
-            VALUES (1, 'Drink Water', 4280391411, 0, $_created, $_generated,
-                    480)''');
-          raw.execute('''
+               last_generated_date, reminder_minutes_since_midnight,
+               habit_weekdays)
+            VALUES (1, 'Gym', 4280391411, 0, $_created, $_generated,
+                    480, 21)''');
+            raw.execute('''
             INSERT INTO entries
               (id, content, type, status, created_at, planned_date)
             VALUES (1, 'Plan ahead', 0, 0, $_created, $_generated)''');
-          raw.execute('PRAGMA user_version = 4');
-        },
-      ),
-    );
-    addTearDown(db.close);
+            raw.execute('PRAGMA user_version = 5');
+          },
+        ),
+      );
+      addTearDown(db.close);
 
-    final collection = (await db.collectionsDao.getById(1))!;
-    expect(collection.name, 'Drink Water');
-    expect(collection.reminderMinutesSinceMidnight, 480);
-    final entry = await db.select(db.entries).getSingle();
-    expect(
-      entry.plannedDate,
-      DateTime.fromMillisecondsSinceEpoch(_generated * 1000),
-    );
-    expect(await _userVersion(db), 4);
-  });
+      final collection = (await db.collectionsDao.getById(1))!;
+      expect(collection.name, 'Gym');
+      expect(collection.reminderMinutesSinceMidnight, 480);
+      expect(collection.habitWeekdays, 21); // Monday, Wednesday, Friday
+      final entry = await db.select(db.entries).getSingle();
+      expect(
+        entry.plannedDate,
+        DateTime.fromMillisecondsSinceEpoch(_generated * 1000),
+      );
+      expect(await _userVersion(db), 5);
+    },
+  );
 }

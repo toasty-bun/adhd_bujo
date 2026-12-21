@@ -50,9 +50,12 @@ account, no server and no network access.
   dropped, moved or deleted entries cancel theirs, and the app asks for
   notification permission the first time you add something with a time.
 - **Collections** – group entries. A *habit* collection creates its task for
-  you each day, shows a streak and a history grid, and can have a daily
-  reminder. A missed day is not back-filled; yesterday's unfinished habit task
-  is dropped when today's is created.
+  you on the days it runs (every day, or only the weekdays you choose, such as
+  Mon · Wed · Fri; change them any time from the habit's page), shows a streak
+  and a history grid, and can have a reminder on those days. Days it doesn't
+  run neither count towards a streak nor break it, and show faded in the
+  grid. A missed day is not back-filled; an unfinished habit task is dropped
+  the next day.
 - **First-run walkthrough** – a short, skippable four-page introduction shown
   once to someone opening an empty journal for the first time. People who
   already have data (an update, or data restored onto a new device) never see
@@ -130,7 +133,7 @@ Existing users' data must survive an update, so schema changes need care:
 
 ### Reminders
 
-Habit reminders repeat daily at the time you pick. (Reminders for
+Habit reminders repeat at the time you pick, on the days the habit runs. (Reminders for
 entries with a time are one-off notifications kept in step with the journal by
 `EntryReminderSync`; their ids start at 1,000,000,000 so they never clash with
 the habit ones.)

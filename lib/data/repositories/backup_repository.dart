@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../services/notification_service.dart';
 import '../database.dart';
+import '../../util/habit_days.dart';
 import 'collection_repository.dart';
 
 /// Thrown when a backup file can't be read: not JSON, not an adhd_bujo backup,
@@ -77,6 +78,10 @@ class BackupRepository {
             'createdAt': _date(c.createdAt),
             'lastGeneratedDate': _dateOrNull(c.lastGeneratedDate),
             'reminderMinutesSinceMidnight': c.reminderMinutesSinceMidnight,
+            // Null for every day, else the weekdays as numbers, 1 = Monday.
+            'habitWeekdays': c.habitWeekdays == null
+                ? null
+                : (maskToWeekdays(c.habitWeekdays).toList()..sort()),
           },
       ],
       'entries': [
@@ -192,6 +197,7 @@ class BackupRepository {
           reminderMinutesSinceMidnight: Value(
             _optionalInt(map, 'reminderMinutesSinceMidnight'),
           ),
+          habitWeekdays: Value(_optionalWeekdays(map, 'habitWeekdays')),
         ),
       );
     }
@@ -271,6 +277,27 @@ int? _optionalInt(Map<String, Object?> map, String key) {
     throw BackupFormatException('"$key" must be a whole number or empty.');
   }
   return value;
+}
+
+/// The days of a habit's schedule: absent or empty (every day), or a list of
+/// weekday numbers 1-7 (Monday is 1). Backups made before schedules existed
+/// have no such field, and read as every day.
+int? _optionalWeekdays(Map<String, Object?> map, String key) {
+  final value = map[key];
+  if (value == null) return null;
+  if (value is! List<Object?>) {
+    throw BackupFormatException('"$key" must be a list of weekdays.');
+  }
+  final days = <int>{};
+  for (final day in value) {
+    if (day is! int || day < 1 || day > 7) {
+      throw BackupFormatException(
+        '"$key" can only hold the numbers 1 (Monday) to 7 (Sunday).',
+      );
+    }
+    days.add(day);
+  }
+  return weekdaysToMask(days);
 }
 
 /// A length in minutes: empty, or a whole number greater than zero.

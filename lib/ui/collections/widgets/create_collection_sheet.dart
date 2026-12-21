@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/database.dart';
 import '../../../providers/collection_providers.dart';
+import '../../../util/habit_days.dart';
+import 'weekday_chips.dart';
 
 const _palette = <Color>[
   Color(0xFFE53935),
@@ -29,14 +31,14 @@ class _CreateCollectionSheet extends StatefulWidget {
   final WidgetRef ref;
 
   @override
-  State<_CreateCollectionSheet> createState() =>
-      _CreateCollectionSheetState();
+  State<_CreateCollectionSheet> createState() => _CreateCollectionSheetState();
 }
 
 class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   final _controller = TextEditingController();
   var _color = _palette.first;
   var _templateType = CollectionTemplateType.custom;
+  var _habitDays = {...everyWeekday};
 
   @override
   void dispose() {
@@ -48,10 +50,15 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
 
-    await widget.ref.read(collectionRepositoryProvider).createCollection(
+    await widget.ref
+        .read(collectionRepositoryProvider)
+        .createCollection(
           name: name,
           color: _color.toARGB32(),
           templateType: _templateType,
+          habitWeekdays: _templateType == CollectionTemplateType.habit
+              ? _habitDays
+              : null,
         );
 
     if (mounted) Navigator.pop(context);
@@ -118,6 +125,15 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
             onSelectionChanged: (selection) =>
                 setState(() => _templateType = selection.first),
           ),
+          if (_templateType == CollectionTemplateType.habit) ...[
+            const SizedBox(height: 12),
+            Text('Repeats on', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            WeekdayChips(
+              selected: _habitDays,
+              onChanged: (days) => setState(() => _habitDays = days),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(onPressed: _submit, child: const Text('Create')),
         ],
