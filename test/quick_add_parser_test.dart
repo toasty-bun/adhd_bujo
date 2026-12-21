@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/util/quick_add_parser.dart';
+import 'package:seseragi/util/quick_add_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

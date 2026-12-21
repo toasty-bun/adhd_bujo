@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/data/repositories/backup_repository.dart';
-import 'package:adhd_bujo/data/repositories/collection_repository.dart';
-import 'package:adhd_bujo/data/repositories/entry_repository.dart';
-import 'package:adhd_bujo/services/auto_backup_service.dart';
-import 'package:adhd_bujo/services/backup_archive.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/data/repositories/backup_repository.dart';
+import 'package:seseragi/data/repositories/collection_repository.dart';
+import 'package:seseragi/data/repositories/entry_repository.dart';
+import 'package:seseragi/services/auto_backup_service.dart';
+import 'package:seseragi/services/backup_archive.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/services/notification_service.dart';
+import 'package:seseragi/services/notification_service.dart';
 
 class ScheduledReminder {
   const ScheduledReminder({

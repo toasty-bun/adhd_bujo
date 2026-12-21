@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/services/reminder_schedule.dart';
+import 'package:seseragi/services/reminder_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;

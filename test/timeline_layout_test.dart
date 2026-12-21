@@ -1,5 +1,5 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/ui/timeline/timeline_layout.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/ui/timeline/timeline_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Entry at(int id, int hour, int minute, {int? duration, bool timed = true}) =>

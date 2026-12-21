@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/services/backup_archive.dart';
+import 'package:seseragi/services/backup_archive.dart';
 
 /// A [BackupArchive] that keeps its files in a map, so tests need no disk.
 class InMemoryBackupArchive implements BackupArchive {

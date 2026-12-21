@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/ui/common/day_rollover_refresher.dart';
+import 'package:seseragi/ui/common/day_rollover_refresher.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:adhd_bujo/services/key_value_store.dart';
+import 'package:seseragi/services/key_value_store.dart';
 
 /// A [KeyValueStore] that keeps values in a map, so tests need no disk.
 class InMemoryKeyValueStore implements KeyValueStore {

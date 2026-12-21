@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:adhd_bujo/providers/settings_providers.dart';
-import 'package:adhd_bujo/services/key_value_store.dart';
+import 'package:seseragi/providers/settings_providers.dart';
+import 'package:seseragi/services/key_value_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 

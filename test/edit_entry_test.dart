@@ -1,7 +1,7 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/providers/database_provider.dart';
-import 'package:adhd_bujo/providers/notification_providers.dart';
-import 'package:adhd_bujo/ui/app.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/providers/database_provider.dart';
+import 'package:seseragi/providers/notification_providers.dart';
+import 'package:seseragi/ui/app.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';

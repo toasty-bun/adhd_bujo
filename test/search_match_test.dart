@@ -1,5 +1,5 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/ui/search/search_match.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/ui/search/search_match.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Entry _entry({

@@ -1,11 +1,11 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/data/repositories/backup_repository.dart';
-import 'package:adhd_bujo/data/repositories/collection_repository.dart';
-import 'package:adhd_bujo/data/repositories/entry_repository.dart';
-import 'package:adhd_bujo/providers/backup_providers.dart';
-import 'package:adhd_bujo/providers/database_provider.dart';
-import 'package:adhd_bujo/providers/notification_providers.dart';
-import 'package:adhd_bujo/ui/app.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/data/repositories/backup_repository.dart';
+import 'package:seseragi/data/repositories/collection_repository.dart';
+import 'package:seseragi/data/repositories/entry_repository.dart';
+import 'package:seseragi/providers/backup_providers.dart';
+import 'package:seseragi/providers/database_provider.dart';
+import 'package:seseragi/providers/notification_providers.dart';
+import 'package:seseragi/ui/app.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fakes/fake_backup_files.dart';
 import 'fakes/in_memory_backup_archive.dart';
 import 'fakes/in_memory_key_value_store.dart';
-import 'package:adhd_bujo/providers/settings_providers.dart';
+import 'package:seseragi/providers/settings_providers.dart';
 import 'fakes/fake_notification_service.dart';
 
 void main() {

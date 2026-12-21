@@ -1,10 +1,10 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/data/repositories/collection_repository.dart';
-import 'package:adhd_bujo/data/repositories/entry_repository.dart';
-import 'package:adhd_bujo/providers/database_provider.dart';
-import 'package:adhd_bujo/providers/notification_providers.dart';
-import 'package:adhd_bujo/ui/app.dart';
-import 'package:adhd_bujo/util/habit_days.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/data/repositories/collection_repository.dart';
+import 'package:seseragi/data/repositories/entry_repository.dart';
+import 'package:seseragi/providers/database_provider.dart';
+import 'package:seseragi/providers/notification_providers.dart';
+import 'package:seseragi/ui/app.dart';
+import 'package:seseragi/util/habit_days.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
