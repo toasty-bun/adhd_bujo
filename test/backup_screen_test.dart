@@ -34,7 +34,7 @@ void main() {
     entries = EntryRepository(db);
     files = FakeBackupFiles();
     archive = InMemoryBackupArchive();
-    settings = InMemoryKeyValueStore();
+    settings = InMemoryKeyValueStore()..values[onboardingSeenKey] = true;
   });
 
   /// A backup file containing [titles] as tasks, made on a throwaway database.

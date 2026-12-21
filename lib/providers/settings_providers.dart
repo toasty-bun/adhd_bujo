@@ -14,6 +14,26 @@ final settingsStoreProvider = Provider<KeyValueStore>((ref) {
 });
 
 const autoBackupEnabledKey = 'autoBackupEnabled';
+const onboardingSeenKey = 'onboardingSeen';
+
+/// Whether the first-run walkthrough has been dealt with (finished, skipped,
+/// or not needed). If the setting can't be read this says yes, so a storage
+/// problem never makes the walkthrough nag on every launch.
+Future<bool> readOnboardingSeen(KeyValueStore store) async {
+  try {
+    return await store.getBool(onboardingSeenKey) ?? false;
+  } catch (_) {
+    return true;
+  }
+}
+
+/// Records that the walkthrough is done. Failing to save is not worth
+/// bothering the user about.
+Future<void> markOnboardingSeen(KeyValueStore store) async {
+  try {
+    await store.setBool(onboardingSeenKey, true);
+  } catch (_) {}
+}
 
 /// Whether the daily automatic backup is on. It is on unless the user turned
 /// it off, including when the setting can't be read.

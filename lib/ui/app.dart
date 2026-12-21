@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'onboarding/first_run_gate.dart';
 import 'shell/main_shell.dart';
 
 class BujoApp extends StatelessWidget {
@@ -19,7 +20,7 @@ class BujoApp extends StatelessWidget {
         ),
       ),
       themeMode: ThemeMode.system,
-      home: const MainShell(),
+      home: const FirstRunGate(child: MainShell()),
     );
   }
 }

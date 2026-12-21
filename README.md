@@ -32,6 +32,10 @@ account, no server and no network access.
   you each day, shows a streak and a history grid, and can have a daily
   reminder. A missed day is not back-filled; yesterday's unfinished habit task
   is dropped when today's is created.
+- **First-run walkthrough** – a short, skippable four-page introduction shown
+  once to someone opening an empty journal for the first time. People who
+  already have data (an update, or data restored onto a new device) never see
+  it. The help button on Collections shows it again.
 - **Search** – text search with type filters.
 - **Backup and restore** – the backup button on the Collections tab exports
   everything (entries, collections, habit reminder times) to a readable JSON
