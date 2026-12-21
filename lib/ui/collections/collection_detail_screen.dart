@@ -11,6 +11,7 @@ import '../common/entry_actions.dart';
 import '../common/quick_add_bar.dart';
 import '../common/visible_entries.dart';
 import '../rapid_log/widgets/entry_tile.dart';
+import 'widgets/edit_collection_sheet.dart';
 import 'widgets/habit_reminder_row.dart';
 import 'widgets/habit_schedule_row.dart';
 import 'widgets/habit_streak_view.dart';
@@ -58,6 +59,12 @@ class CollectionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(collectionAsync.value?.name ?? 'Collection'),
         actions: [
+          if (collectionAsync.value case final collection?)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit collection',
+              onPressed: () => showEditCollectionSheet(context, collection),
+            ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Delete collection',

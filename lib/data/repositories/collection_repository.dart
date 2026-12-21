@@ -17,9 +17,11 @@ class CollectionRepository {
     this._entryRepository,
     this._notificationService, {
     DateTime Function()? clock,
-  }) : _dao = db.collectionsDao,
+  }) : _db = db,
+       _dao = db.collectionsDao,
        _clock = clock ?? DateTime.now;
 
+  final AppDatabase _db;
   final CollectionsDao _dao;
   final EntryRepository _entryRepository;
   final NotificationService _notificationService;
@@ -54,6 +56,60 @@ class CollectionRepository {
 
   Future<bool> updateCollection(Collection collection) =>
       _dao.updateCollection(collection);
+
+  /// Changes a collection's name, color and kind in one go.
+  ///
+  /// - **Renaming a habit** also renames its open daily tasks, so they stay
+  ///   the habit's (a habit's task is matched to it by name), and moves its
+  ///   reminder's title. Done tasks keep the name they had: that's history.
+  /// - **Habit to custom** stops the daily tasks and removes the reminder and
+  ///   the days. Existing entries stay as ordinary entries.
+  /// - **Custom to habit** starts it: today's task appears if it runs today.
+  ///
+  /// [habitWeekdays] (1 = Monday) only matters if the result is a habit. A
+  /// blank [name] changes nothing.
+  Future<void> editCollection(
+    int id, {
+    required String name,
+    required int color,
+    required CollectionTemplateType templateType,
+    Set<int>? habitWeekdays,
+  }) async {
+    final newName = name.trim();
+    final before = await _dao.getById(id);
+    if (before == null || newName.isEmpty) return;
+
+    final wasHabit = before.templateType == CollectionTemplateType.habit;
+    final isHabit = templateType == CollectionTemplateType.habit;
+
+    final updated = before.copyWith(
+      name: newName,
+      color: color,
+      templateType: templateType,
+      habitWeekdays: Value(isHabit ? weekdaysToMask(habitWeekdays) : null),
+      reminderMinutesSinceMidnight: isHabit
+          ? Value(before.reminderMinutesSinceMidnight)
+          : const Value(null),
+    );
+
+    await _db.transaction(() async {
+      await _dao.updateCollection(updated);
+      if (wasHabit && isHabit && newName != before.name) {
+        await _entryRepository.renameOpenTasks(
+          collectionId: id,
+          from: before.name,
+          to: newName,
+        );
+      }
+    });
+
+    if (!isHabit) {
+      await _notificationService.cancelReminder(id);
+    } else {
+      await _generateEntryIfDue(updated);
+      await _scheduleReminderFor(updated);
+    }
+  }
 
   Future<int> deleteCollection(int id) async {
     await _notificationService.cancelReminder(id);

@@ -69,6 +69,14 @@ class EntryRepository {
     );
   }
 
+  /// Gives the still-open tasks in a collection that are called [from] the
+  /// name [to]; the daily tasks of a habit that has been renamed.
+  Future<int> renameOpenTasks({
+    required int collectionId,
+    required String from,
+    required String to,
+  }) => _dao.renameOpenTasks(collectionId: collectionId, from: from, to: to);
+
   /// Puts back an entry that was deleted, under its old id. If its collection
   /// has been deleted since, it comes back unlinked rather than not at all.
   Future<void> restoreEntry(Entry entry) async {

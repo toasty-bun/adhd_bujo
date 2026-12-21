@@ -4,18 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/database.dart';
 import '../../../providers/collection_providers.dart';
 import '../../../util/habit_days.dart';
+import 'collection_palette.dart';
 import 'weekday_chips.dart';
-
-const _palette = <Color>[
-  Color(0xFFE53935),
-  Color(0xFFFB8C00),
-  Color(0xFFFDD835),
-  Color(0xFF43A047),
-  Color(0xFF00ACC1),
-  Color(0xFF1E88E5),
-  Color(0xFF8E24AA),
-  Color(0xFF6D4C41),
-];
 
 Future<void> showCreateCollectionSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
@@ -36,7 +26,7 @@ class _CreateCollectionSheet extends StatefulWidget {
 
 class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   final _controller = TextEditingController();
-  var _color = _palette.first;
+  var _color = collectionPalette.first;
   var _templateType = CollectionTemplateType.custom;
   var _habitDays = {...everyWeekday};
 
@@ -90,23 +80,9 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _palette.map((color) {
-              final selected = color.toARGB32() == _color.toARGB32();
-              return GestureDetector(
-                key: Key('paletteColor_${color.toARGB32()}'),
-                onTap: () => setState(() => _color = color),
-                child: CircleAvatar(
-                  backgroundColor: color,
-                  radius: 16,
-                  child: selected
-                      ? const Icon(Icons.check, color: Colors.white, size: 18)
-                      : null,
-                ),
-              );
-            }).toList(),
+          CollectionColorPicker(
+            selected: _color,
+            onChanged: (color) => setState(() => _color = color),
           ),
           const SizedBox(height: 12),
           SegmentedButton<CollectionTemplateType>(
@@ -124,6 +100,13 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
             showSelectedIcon: false,
             onSelectionChanged: (selection) =>
                 setState(() => _templateType = selection.first),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            describeCollectionKind(
+              _templateType == CollectionTemplateType.habit,
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
           if (_templateType == CollectionTemplateType.habit) ...[
             const SizedBox(height: 12),

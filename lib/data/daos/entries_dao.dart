@@ -41,6 +41,22 @@ class EntriesDao extends DatabaseAccessor<AppDatabase>
             ))
           .write(const EntriesCompanion(status: Value(EntryStatus.dropped)));
 
+  /// Renames the still-open tasks in [collectionId] called exactly [from]
+  /// to [to]. Returns how many were renamed.
+  Future<int> renameOpenTasks({
+    required int collectionId,
+    required String from,
+    required String to,
+  }) =>
+      (update(entries)..where(
+            (e) =>
+                e.collectionId.equals(collectionId) &
+                e.content.equals(from) &
+                e.type.equalsValue(EntryType.task) &
+                e.status.equalsValue(EntryStatus.open),
+          ))
+          .write(EntriesCompanion(content: Value(to)));
+
   Future<int> deleteEntry(int id) =>
       (delete(entries)..where((e) => e.id.equals(id))).go();
 

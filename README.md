@@ -56,6 +56,10 @@ account, no server and no network access.
   run neither count towards a streak nor break it, and show faded in the
   grid. A missed day is not back-filled; an unfinished habit task is dropped
   the next day.
+  The pencil on a collection's page renames it, recolors it, or turns a habit
+  into a plain list and back; renaming a habit renames its open daily task too,
+  and turning one into a list stops the daily tasks and the reminder but keeps
+  its entries.
 - **First-run walkthrough** – a short, skippable four-page introduction shown
   once to someone opening an empty journal for the first time. People who
   already have data (an update, or data restored onto a new device) never see
