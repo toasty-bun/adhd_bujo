@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database.dart';
+import '../../providers/collection_providers.dart';
 import '../../providers/entry_providers.dart';
 import '../../util/date_format.dart';
 import '../common/day_entries.dart';
@@ -25,12 +26,36 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
   /// moves on by itself past midnight).
   DateTime? _selectedDay;
 
+  /// The entry just added from the quick-add bar, until the list has scrolled
+  /// to it.
+  int? _justAddedId;
+  final _justAddedKey = GlobalKey();
+
   DateTime get _today => dateOnly(DateTime.now());
   DateTime get _day => _selectedDay ?? _today;
 
   void _select(DateTime day) {
     final picked = dateOnly(day);
-    setState(() => _selectedDay = isSameDay(picked, _today) ? null : picked);
+    setState(() {
+      _selectedDay = isSameDay(picked, _today) ? null : picked;
+      _justAddedId = null;
+    });
+  }
+
+  /// Brings the entry that was just added into view, only moving the list if
+  /// it is off screen. Runs once the entry has actually been built.
+  void _scrollToJustAdded() {
+    _justAddedId = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _justAddedKey.currentContext;
+      if (context == null || !context.mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
   }
 
   Future<void> _pickDay() async {
@@ -123,7 +148,11 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
           // Today logs entries as they happen, future days plan them ahead;
           // past days are a record and take no new entries.
           if (!day.isBefore(_today))
-            QuickAddBar(plannedDate: isToday ? null : day),
+            QuickAddBar(
+              plannedDate: isToday ? null : day,
+              // A rebuild, so it also works if the list already updated.
+              onAdded: (id) => setState(() => _justAddedId = id),
+            ),
         ],
       ),
     );
@@ -137,31 +166,64 @@ class _RapidLogScreenState extends ConsumerState<RapidLogScreen> {
       final message = isToday
           ? 'Nothing logged yet'
           : day.isAfter(_today)
-              ? 'Nothing planned for this day'
-              : 'Nothing was logged this day';
+          ? 'Nothing planned for this day'
+          : 'Nothing was logged this day';
       return Center(child: Text(message));
     }
 
-    Widget tile(Entry entry) => EntryTile(
-          entry: entry,
-          onAction: (action) => applyEntryAction(context, ref, entry, action),
-        );
+    final groups = groupDayEntries(dayEntries);
+    final collections = ref.watch(collectionsByIdProvider);
 
-    return ListView(
-      children: [
-        if (carriedOver.isNotEmpty) ...[
-          _SectionHeader(
-            title: 'Unfinished from earlier (${carriedOver.length})',
-            action: TextButton(
-              onPressed: () => _migrateAll(carriedOver),
-              child: const Text('Migrate all to today'),
+    // Headers only earn their place when there is more than one section.
+    final sections = [
+      carriedOver.isNotEmpty,
+      groups.scheduled.isNotEmpty,
+      groups.anytime.isNotEmpty,
+    ].where((present) => present).length;
+    final showHeaders = sections > 1;
+
+    Widget tile(Entry entry, {String? label}) {
+      final justAdded = entry.id == _justAddedId;
+      if (justAdded) _scrollToJustAdded();
+      return EntryTile(
+        // A global key on the new entry lets the list scroll to it.
+        key: justAdded ? _justAddedKey : ValueKey(entry.id),
+        entry: entry,
+        contextLabel: label,
+        collection: collections[entry.collectionId],
+        onAction: (action) => applyEntryAction(context, ref, entry, action),
+      );
+    }
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (carriedOver.isNotEmpty) ...[
+            _SectionHeader(
+              title: 'Unfinished from earlier (${carriedOver.length})',
+              action: TextButton(
+                onPressed: () => _migrateAll(carriedOver),
+                child: const Text('Move all to today'),
+              ),
             ),
-          ),
-          for (final entry in carriedOver) tile(entry),
-          if (dayEntries.isNotEmpty) const _SectionHeader(title: 'Today'),
+            for (final entry in carriedOver)
+              tile(entry, label: formatFromDay(entryDay(entry))),
+          ],
+          if (groups.scheduled.isNotEmpty) ...[
+            if (showHeaders) const _SectionHeader(title: 'Scheduled'),
+            for (final entry in groups.scheduled) tile(entry),
+          ],
+          if (groups.anytime.isNotEmpty) ...[
+            if (showHeaders)
+              // With nothing scheduled, "Anytime" would be an odd way to say it.
+              _SectionHeader(
+                title: groups.scheduled.isEmpty ? 'Today' : 'Anytime',
+              ),
+            for (final entry in groups.anytime) tile(entry),
+          ],
         ],
-        for (final entry in dayEntries) tile(entry),
-      ],
+      ),
     );
   }
 }
@@ -182,8 +244,9 @@ class _SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: theme.textTheme.labelLarge
-                  ?.copyWith(color: theme.colorScheme.primary),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
             ),
           ),
           ?action,

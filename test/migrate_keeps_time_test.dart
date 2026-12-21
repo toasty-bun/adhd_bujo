@@ -147,7 +147,7 @@ void main() {
     });
   });
 
-  testWidgets('Migrate all to today keeps scheduled times', (tester) async {
+  testWidgets('Move all to today keeps scheduled times', (tester) async {
     final today = dateOnly(DateTime.now());
     final yesterday = today.subtract(const Duration(days: 1));
     final repo = EntryRepository(db);
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unfinished from earlier (1)'), findsOneWidget);
-    await tester.tap(find.text('Migrate all to today'));
+    await tester.tap(find.text('Move all to today'));
     await tester.pumpAndSettle();
 
     final copy = (await db.select(db.entries).get()).singleWhere(

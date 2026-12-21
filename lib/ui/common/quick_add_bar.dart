@@ -5,7 +5,12 @@ import '../../data/database.dart';
 import '../../providers/entry_providers.dart';
 
 class QuickAddBar extends ConsumerStatefulWidget {
-  const QuickAddBar({super.key, this.collectionId, this.plannedDate});
+  const QuickAddBar({
+    super.key,
+    this.collectionId,
+    this.plannedDate,
+    this.onAdded,
+  });
 
   /// When set, new entries are linked to this collection.
   final int? collectionId;
@@ -13,6 +18,9 @@ class QuickAddBar extends ConsumerStatefulWidget {
   /// When set, new entries are planned for this (future) day rather than
   /// logged on the current one.
   final DateTime? plannedDate;
+
+  /// Called with the new entry's id, so a list can bring it into view.
+  final ValueChanged<int>? onAdded;
 
   @override
   ConsumerState<QuickAddBar> createState() => _QuickAddBarState();
@@ -53,7 +61,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     final content = _controller.text.trim();
     if (content.isEmpty) return;
 
-    await ref.read(entryRepositoryProvider).createEntry(
+    final id = await ref.read(entryRepositoryProvider).createEntry(
           content: content,
           type: _type,
           collectionId: widget.collectionId,
@@ -62,6 +70,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
 
     _controller.clear();
     _focusNode.requestFocus();
+    widget.onAdded?.call(id);
   }
 
   @override

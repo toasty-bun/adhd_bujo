@@ -186,7 +186,7 @@ void main() {
       await pumpApp(tester);
 
       await openMenu(tester);
-      await tester.tap(find.text('Move to day…'));
+      await tester.tap(find.text('Move to another day…'));
       await tester.pumpAndSettle();
       // The picker opens on tomorrow.
       await tester.tap(find.text('OK'));
@@ -214,7 +214,7 @@ void main() {
       await pumpApp(tester);
 
       await openMenu(tester);
-      await tester.tap(find.text('Move to day…'));
+      await tester.tap(find.text('Move to another day…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -237,7 +237,7 @@ void main() {
       await openMenu(tester);
 
       expect(find.text('Mark open'), findsOneWidget);
-      expect(find.text('Move to day…'), findsNothing);
+      expect(find.text('Move to another day…'), findsNothing);
 
       await disposeApp(tester);
     });
@@ -252,7 +252,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('More actions'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Move to day…'));
+      await tester.tap(find.text('Move to another day…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();

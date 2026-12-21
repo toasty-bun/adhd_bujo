@@ -5,12 +5,19 @@ import '../../data/database.dart';
 import '../../data/repositories/entry_repository.dart';
 import '../../providers/entry_providers.dart';
 import '../../util/date_format.dart';
+import 'day_entries.dart';
 
 enum EntryAction { toggleStatus, migrate, moveToDay, drop, delete }
 
 /// Whether [entry] can be moved to another day: only entries still open, since
 /// done, migrated and dropped ones are a record of what happened.
 bool canMoveToDay(Entry entry) => entry.status == EntryStatus.open;
+
+/// Whether "move to today" makes sense: an open entry that isn't already on
+/// today.
+bool canMigrateToToday(Entry entry, {DateTime? now}) =>
+    entry.status == EntryStatus.open &&
+    !isSameDay(entryDay(entry), now ?? DateTime.now());
 
 /// Shows [message] with an Undo button that runs [onUndo]. Meant for actions
 /// that are quick to do and easy to do by accident, so they need no

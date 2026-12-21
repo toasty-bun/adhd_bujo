@@ -9,19 +9,25 @@ account, no server and no network access.
 
 - **Today** – one day's log at a time. Quick-add a task, event or note, tap
   the bullet to mark it done, and use the previous/next arrows or the date
-  picker to move between days.
-  - Unfinished tasks from earlier days are listed at the top of today, so
-    each one can be migrated to today or dropped (or "Migrate all to today"). A
-    task that had a scheduled time keeps its time of day when migrated.
+  picker to move between days. Swipe an entry right to mark it done (or open
+  again) and left to drop it.
+  - A day reads as a plan: entries with a time come first, in time order, then
+    everything else. A new entry scrolls into view if it would be off screen.
+  - Unfinished tasks from earlier days are listed at the top of today, each
+    marked with where it came from ("From Friday"), so each one can be moved to
+    today or dropped (or "Move all to today"). A task that had a scheduled time
+    keeps its time of day when moved. Search results and collections say which
+    day an entry is from, and entries show their collection.
   - Past days are a read-only record: migrated and dropped entries stay
     visible, after the open and done ones.
-  - Dropping, deleting and migrating show an **Undo** for a few seconds, and
+  - Dropping, deleting and moving to today show an **Undo** for a few seconds, and
     leaving an entry's edit screen with unsaved changes asks whether to save.
   - On a future day, quick-add *plans* the entry for that day. It shows up
     when the day arrives, not before.
-  - An open entry's menu has **Move to day…**, which moves that same entry
-    to a later day (an entry with a scheduled time keeps its time of day).
-    Unlike *Migrate*, it leaves no migrated copy behind.
+  - An open entry's menu has **Move to another day…**, which moves that same
+    entry to a later day (an entry with a scheduled time keeps its time of
+    day). Unlike **Move to today** (bullet journal *migration*, which leaves a
+    migrated marker on the original day), it leaves no copy behind.
 - **Timeline** – a day grid for entries with a scheduled time and duration.
   Tap an empty slot to schedule something. Overlapping entries sit side by
   side, and on today a line marks the current time. The same day navigation

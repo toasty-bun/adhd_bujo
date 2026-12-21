@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../providers/collection_providers.dart';
 import '../../providers/entry_providers.dart';
+import '../../util/date_format.dart';
 import '../../util/habit_streak.dart';
+import '../common/day_entries.dart';
 import '../common/entry_actions.dart';
 import '../common/quick_add_bar.dart';
 import '../common/visible_entries.dart';
@@ -39,9 +41,9 @@ class CollectionDetailScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await ref.read(collectionRepositoryProvider).deleteCollection(
-            collectionId,
-          );
+      await ref
+          .read(collectionRepositoryProvider)
+          .deleteCollection(collectionId);
       if (context.mounted) Navigator.pop(context);
     }
   }
@@ -87,6 +89,7 @@ class CollectionDetailScreen extends ConsumerWidget {
                     final entry = visible[index];
                     return EntryTile(
                       entry: entry,
+                      contextLabel: formatRelativeDay(entryDay(entry)),
                       onAction: (action) =>
                           applyEntryAction(context, ref, entry, action),
                     );

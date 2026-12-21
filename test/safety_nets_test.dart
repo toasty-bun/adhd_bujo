@@ -395,7 +395,7 @@ void main() {
       await pumpApp(tester);
 
       await openMenu(tester);
-      await tester.tap(find.text('Migrate'));
+      await tester.tap(find.text('Move to today'));
       await tester.pumpAndSettle();
 
       expect(await stored(), hasLength(2));
@@ -410,7 +410,7 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('Migrate all to today can be undone in one go', (tester) async {
+    testWidgets('Move all to today can be undone in one go', (tester) async {
       final yesterday = dateOnly(
         DateTime.now(),
       ).subtract(const Duration(days: 1));
@@ -423,7 +423,7 @@ void main() {
       }
       await pumpApp(tester);
 
-      await tester.tap(find.text('Migrate all to today'));
+      await tester.tap(find.text('Move all to today'));
       await tester.pumpAndSettle();
 
       expect(await stored(), hasLength(6));

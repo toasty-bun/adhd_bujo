@@ -33,6 +33,32 @@ List<Entry> entriesForDayView(
     });
 }
 
+/// A day's entries split into those with a time, in time order, and the rest.
+class DayGroups {
+  const DayGroups({required this.scheduled, required this.anytime});
+
+  final List<Entry> scheduled;
+  final List<Entry> anytime;
+}
+
+/// Splits [dayEntries] (already chosen and ordered by [entriesForDayView]) so
+/// the day reads as a plan: what has a time, earliest first, then the rest in
+/// the order given.
+DayGroups groupDayEntries(List<Entry> dayEntries) {
+  final scheduled = [
+    for (final e in dayEntries)
+      if (e.timestamp != null) e,
+  ]..sort((a, b) {
+      final byTime = a.timestamp!.compareTo(b.timestamp!);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+  final anytime = [
+    for (final e in dayEntries)
+      if (e.timestamp == null) e,
+  ];
+  return DayGroups(scheduled: scheduled, anytime: anytime);
+}
+
 /// Open tasks that belong to [day] but have no time yet: the day's to-dos
 /// waiting to be given a slot. Oldest first.
 List<Entry> unscheduledTasksFor(List<Entry> entries, DateTime day) {

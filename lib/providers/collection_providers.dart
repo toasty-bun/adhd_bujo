@@ -23,3 +23,12 @@ final collectionByIdProvider =
     StreamProvider.autoDispose.family<Collection?, int>((ref, id) {
   return ref.watch(collectionRepositoryProvider).watchById(id);
 });
+
+/// Every collection, by id, for labelling entries with the collection they
+/// belong to. Empty until the collections have loaded.
+final collectionsByIdProvider = Provider.autoDispose<Map<int, Collection>>((
+  ref,
+) {
+  final collections = ref.watch(allCollectionsProvider).value ?? const [];
+  return {for (final c in collections) c.id: c};
+});

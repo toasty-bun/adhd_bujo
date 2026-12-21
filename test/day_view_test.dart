@@ -161,7 +161,7 @@ void main() {
       expect(find.text('Unfinished from earlier (1)'), findsOneWidget);
       expect(find.text('Old task'), findsOneWidget);
 
-      await tester.tap(find.text('Migrate all to today'));
+      await tester.tap(find.text('Move all to today'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Unfinished from earlier'), findsNothing);
