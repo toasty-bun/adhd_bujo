@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'onboarding/first_run_gate.dart';
 import 'shell/main_shell.dart';
 
 class BujoApp extends StatelessWidget {
@@ -8,7 +9,7 @@ class BujoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'adhd_bujo',
+      title: 'Seseragi',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
@@ -19,7 +20,7 @@ class BujoApp extends StatelessWidget {
         ),
       ),
       themeMode: ThemeMode.system,
-      home: const MainShell(),
+      home: const FirstRunGate(child: MainShell()),
     );
   }
 }

@@ -1,8 +1,8 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/providers/collection_providers.dart';
-import 'package:adhd_bujo/providers/database_provider.dart';
-import 'package:adhd_bujo/providers/entry_providers.dart';
-import 'package:adhd_bujo/providers/notification_providers.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/providers/collection_providers.dart';
+import 'package:seseragi/providers/database_provider.dart';
+import 'package:seseragi/providers/entry_providers.dart';
+import 'package:seseragi/providers/notification_providers.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

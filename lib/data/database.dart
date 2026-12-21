@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../services/data_directory.dart';
 import 'daos/collections_dao.dart';
 import 'daos/entries_dao.dart';
 
@@ -32,6 +32,10 @@ class Entries extends Table {
   IntColumn get status =>
       integer().map(const EnumIndexConverter(EntryStatus.values))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Date-only day this entry is planned for when it has no scheduled time
+  /// (see [timestamp]). Null means "the day it was logged".
+  DateTimeColumn get plannedDate => dateTime().nullable()();
 }
 
 class Collections extends Table {
@@ -49,6 +53,10 @@ class Collections extends Table {
   /// Minutes since midnight (0-1439) for this habit's daily reminder, or
   /// null if no reminder is set.
   IntColumn get reminderMinutesSinceMidnight => integer().nullable()();
+
+  /// The weekdays a habit runs on, as a bitmask (bit 0 = Monday), or null for
+  /// every day. See `util/habit_days.dart`.
+  IntColumn get habitWeekdays => integer().nullable()();
 }
 
 @DriftDatabase(
@@ -61,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -75,6 +83,12 @@ class AppDatabase extends _$AppDatabase {
               collections.reminderMinutesSinceMidnight,
             );
           }
+          if (from < 4) {
+            await m.addColumn(entries, entries.plannedDate);
+          }
+          if (from < 5) {
+            await m.addColumn(collections, collections.habitWeekdays);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -84,8 +98,8 @@ class AppDatabase extends _$AppDatabase {
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'adhd_bujo.sqlite'));
+    final dbFolder = await appDataDirectory();
+    final file = File(p.join(dbFolder.path, databaseFileName));
     return NativeDatabase.createInBackground(file);
   });
 }

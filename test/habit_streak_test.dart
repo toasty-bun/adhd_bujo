@@ -1,5 +1,5 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/util/habit_streak.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/util/habit_streak.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Entry _doneEntry(DateTime createdAt) {

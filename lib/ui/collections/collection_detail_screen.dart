@@ -1,15 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database.dart';
 import '../../providers/collection_providers.dart';
 import '../../providers/entry_providers.dart';
+import '../../util/date_format.dart';
 import '../../util/habit_streak.dart';
+import '../common/day_entries.dart';
 import '../common/entry_actions.dart';
 import '../common/quick_add_bar.dart';
 import '../common/visible_entries.dart';
 import '../rapid_log/widgets/entry_tile.dart';
+import 'widgets/edit_collection_sheet.dart';
 import 'widgets/habit_reminder_row.dart';
+import 'widgets/habit_schedule_row.dart';
 import 'widgets/habit_streak_view.dart';
 
 class CollectionDetailScreen extends ConsumerWidget {
@@ -39,9 +43,9 @@ class CollectionDetailScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await ref.read(collectionRepositoryProvider).deleteCollection(
-            collectionId,
-          );
+      await ref
+          .read(collectionRepositoryProvider)
+          .deleteCollection(collectionId);
       if (context.mounted) Navigator.pop(context);
     }
   }
@@ -55,6 +59,12 @@ class CollectionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(collectionAsync.value?.name ?? 'Collection'),
         actions: [
+          if (collectionAsync.value case final collection?)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit collection',
+              onPressed: () => showEditCollectionSheet(context, collection),
+            ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Delete collection',
@@ -67,10 +77,15 @@ class CollectionDetailScreen extends ConsumerWidget {
           if (collectionAsync.value?.templateType ==
               CollectionTemplateType.habit) ...[
             entriesAsync.maybeWhen(
-              data: (entries) =>
-                  HabitStreakView(stats: calculateHabitStreak(entries)),
+              data: (entries) => HabitStreakView(
+                stats: calculateHabitStreak(
+                  entries,
+                  weekdays: collectionAsync.value!.habitWeekdays,
+                ),
+              ),
               orElse: () => const SizedBox.shrink(),
             ),
+            HabitScheduleRow(collection: collectionAsync.value!),
             HabitReminderRow(collection: collectionAsync.value!),
           ],
           Expanded(
@@ -87,8 +102,9 @@ class CollectionDetailScreen extends ConsumerWidget {
                     final entry = visible[index];
                     return EntryTile(
                       entry: entry,
+                      contextLabel: formatRelativeDay(entryDay(entry)),
                       onAction: (action) =>
-                          applyEntryAction(ref, entry, action),
+                          applyEntryAction(context, ref, entry, action),
                     );
                   },
                 );

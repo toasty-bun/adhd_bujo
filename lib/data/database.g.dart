@@ -87,6 +87,17 @@ class $CollectionsTable extends Collections
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _habitWeekdaysMeta = const VerificationMeta(
+    'habitWeekdays',
+  );
+  @override
+  late final GeneratedColumn<int> habitWeekdays = GeneratedColumn<int>(
+    'habit_weekdays',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -96,6 +107,7 @@ class $CollectionsTable extends Collections
     createdAt,
     lastGeneratedDate,
     reminderMinutesSinceMidnight,
+    habitWeekdays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -152,6 +164,15 @@ class $CollectionsTable extends Collections
         ),
       );
     }
+    if (data.containsKey('habit_weekdays')) {
+      context.handle(
+        _habitWeekdaysMeta,
+        habitWeekdays.isAcceptableOrUnknown(
+          data['habit_weekdays']!,
+          _habitWeekdaysMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -191,6 +212,10 @@ class $CollectionsTable extends Collections
         DriftSqlType.int,
         data['${effectivePrefix}reminder_minutes_since_midnight'],
       ),
+      habitWeekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}habit_weekdays'],
+      ),
     );
   }
 
@@ -219,6 +244,10 @@ class Collection extends DataClass implements Insertable<Collection> {
   /// Minutes since midnight (0-1439) for this habit's daily reminder, or
   /// null if no reminder is set.
   final int? reminderMinutesSinceMidnight;
+
+  /// The weekdays a habit runs on, as a bitmask (bit 0 = Monday), or null for
+  /// every day. See `util/habit_days.dart`.
+  final int? habitWeekdays;
   const Collection({
     required this.id,
     required this.name,
@@ -227,6 +256,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     required this.createdAt,
     this.lastGeneratedDate,
     this.reminderMinutesSinceMidnight,
+    this.habitWeekdays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -248,6 +278,9 @@ class Collection extends DataClass implements Insertable<Collection> {
         reminderMinutesSinceMidnight,
       );
     }
+    if (!nullToAbsent || habitWeekdays != null) {
+      map['habit_weekdays'] = Variable<int>(habitWeekdays);
+    }
     return map;
   }
 
@@ -265,6 +298,9 @@ class Collection extends DataClass implements Insertable<Collection> {
           reminderMinutesSinceMidnight == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderMinutesSinceMidnight),
+      habitWeekdays: habitWeekdays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(habitWeekdays),
     );
   }
 
@@ -287,6 +323,7 @@ class Collection extends DataClass implements Insertable<Collection> {
       reminderMinutesSinceMidnight: serializer.fromJson<int?>(
         json['reminderMinutesSinceMidnight'],
       ),
+      habitWeekdays: serializer.fromJson<int?>(json['habitWeekdays']),
     );
   }
   @override
@@ -304,6 +341,7 @@ class Collection extends DataClass implements Insertable<Collection> {
       'reminderMinutesSinceMidnight': serializer.toJson<int?>(
         reminderMinutesSinceMidnight,
       ),
+      'habitWeekdays': serializer.toJson<int?>(habitWeekdays),
     };
   }
 
@@ -315,6 +353,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     DateTime? createdAt,
     Value<DateTime?> lastGeneratedDate = const Value.absent(),
     Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+    Value<int?> habitWeekdays = const Value.absent(),
   }) => Collection(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -327,6 +366,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     reminderMinutesSinceMidnight: reminderMinutesSinceMidnight.present
         ? reminderMinutesSinceMidnight.value
         : this.reminderMinutesSinceMidnight,
+    habitWeekdays: habitWeekdays.present
+        ? habitWeekdays.value
+        : this.habitWeekdays,
   );
   Collection copyWithCompanion(CollectionsCompanion data) {
     return Collection(
@@ -343,6 +385,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       reminderMinutesSinceMidnight: data.reminderMinutesSinceMidnight.present
           ? data.reminderMinutesSinceMidnight.value
           : this.reminderMinutesSinceMidnight,
+      habitWeekdays: data.habitWeekdays.present
+          ? data.habitWeekdays.value
+          : this.habitWeekdays,
     );
   }
 
@@ -355,7 +400,10 @@ class Collection extends DataClass implements Insertable<Collection> {
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastGeneratedDate: $lastGeneratedDate, ')
-          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
+          ..write(
+            'reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight, ',
+          )
+          ..write('habitWeekdays: $habitWeekdays')
           ..write(')'))
         .toString();
   }
@@ -369,6 +417,7 @@ class Collection extends DataClass implements Insertable<Collection> {
     createdAt,
     lastGeneratedDate,
     reminderMinutesSinceMidnight,
+    habitWeekdays,
   );
   @override
   bool operator ==(Object other) =>
@@ -381,7 +430,8 @@ class Collection extends DataClass implements Insertable<Collection> {
           other.createdAt == this.createdAt &&
           other.lastGeneratedDate == this.lastGeneratedDate &&
           other.reminderMinutesSinceMidnight ==
-              this.reminderMinutesSinceMidnight);
+              this.reminderMinutesSinceMidnight &&
+          other.habitWeekdays == this.habitWeekdays);
 }
 
 class CollectionsCompanion extends UpdateCompanion<Collection> {
@@ -392,6 +442,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> lastGeneratedDate;
   final Value<int?> reminderMinutesSinceMidnight;
+  final Value<int?> habitWeekdays;
   const CollectionsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -400,6 +451,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
     this.reminderMinutesSinceMidnight = const Value.absent(),
+    this.habitWeekdays = const Value.absent(),
   });
   CollectionsCompanion.insert({
     this.id = const Value.absent(),
@@ -409,6 +461,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.createdAt = const Value.absent(),
     this.lastGeneratedDate = const Value.absent(),
     this.reminderMinutesSinceMidnight = const Value.absent(),
+    this.habitWeekdays = const Value.absent(),
   }) : name = Value(name),
        color = Value(color),
        templateType = Value(templateType);
@@ -420,6 +473,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? lastGeneratedDate,
     Expression<int>? reminderMinutesSinceMidnight,
+    Expression<int>? habitWeekdays,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -430,6 +484,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       if (lastGeneratedDate != null) 'last_generated_date': lastGeneratedDate,
       if (reminderMinutesSinceMidnight != null)
         'reminder_minutes_since_midnight': reminderMinutesSinceMidnight,
+      if (habitWeekdays != null) 'habit_weekdays': habitWeekdays,
     });
   }
 
@@ -441,6 +496,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? lastGeneratedDate,
     Value<int?>? reminderMinutesSinceMidnight,
+    Value<int?>? habitWeekdays,
   }) {
     return CollectionsCompanion(
       id: id ?? this.id,
@@ -451,6 +507,7 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       lastGeneratedDate: lastGeneratedDate ?? this.lastGeneratedDate,
       reminderMinutesSinceMidnight:
           reminderMinutesSinceMidnight ?? this.reminderMinutesSinceMidnight,
+      habitWeekdays: habitWeekdays ?? this.habitWeekdays,
     );
   }
 
@@ -482,6 +539,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
         reminderMinutesSinceMidnight.value,
       );
     }
+    if (habitWeekdays.present) {
+      map['habit_weekdays'] = Variable<int>(habitWeekdays.value);
+    }
     return map;
   }
 
@@ -494,7 +554,10 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
           ..write('templateType: $templateType, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastGeneratedDate: $lastGeneratedDate, ')
-          ..write('reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight')
+          ..write(
+            'reminderMinutesSinceMidnight: $reminderMinutesSinceMidnight, ',
+          )
+          ..write('habitWeekdays: $habitWeekdays')
           ..write(')'))
         .toString();
   }
@@ -595,6 +658,17 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _plannedDateMeta = const VerificationMeta(
+    'plannedDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> plannedDate = GeneratedColumn<DateTime>(
+    'planned_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -605,6 +679,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     collectionId,
     status,
     createdAt,
+    plannedDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -656,6 +731,15 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('planned_date')) {
+      context.handle(
+        _plannedDateMeta,
+        plannedDate.isAcceptableOrUnknown(
+          data['planned_date']!,
+          _plannedDateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -701,6 +785,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      plannedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}planned_date'],
+      ),
     );
   }
 
@@ -724,6 +812,10 @@ class Entry extends DataClass implements Insertable<Entry> {
   final int? collectionId;
   final EntryStatus status;
   final DateTime createdAt;
+
+  /// Date-only day this entry is planned for when it has no scheduled time
+  /// (see [timestamp]). Null means "the day it was logged".
+  final DateTime? plannedDate;
   const Entry({
     required this.id,
     required this.content,
@@ -733,6 +825,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.collectionId,
     required this.status,
     required this.createdAt,
+    this.plannedDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -757,6 +850,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       );
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || plannedDate != null) {
+      map['planned_date'] = Variable<DateTime>(plannedDate);
+    }
     return map;
   }
 
@@ -776,6 +872,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           : Value(collectionId),
       status: Value(status),
       createdAt: Value(createdAt),
+      plannedDate: plannedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedDate),
     );
   }
 
@@ -797,6 +896,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         serializer.fromJson<int>(json['status']),
       ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      plannedDate: serializer.fromJson<DateTime?>(json['plannedDate']),
     );
   }
   @override
@@ -813,6 +913,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         $EntriesTable.$converterstatus.toJson(status),
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'plannedDate': serializer.toJson<DateTime?>(plannedDate),
     };
   }
 
@@ -825,6 +926,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<int?> collectionId = const Value.absent(),
     EntryStatus? status,
     DateTime? createdAt,
+    Value<DateTime?> plannedDate = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     content: content ?? this.content,
@@ -834,6 +936,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     collectionId: collectionId.present ? collectionId.value : this.collectionId,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
+    plannedDate: plannedDate.present ? plannedDate.value : this.plannedDate,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -847,6 +950,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           : this.collectionId,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      plannedDate: data.plannedDate.present
+          ? data.plannedDate.value
+          : this.plannedDate,
     );
   }
 
@@ -860,7 +966,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('duration: $duration, ')
           ..write('collectionId: $collectionId, ')
           ..write('status: $status, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('plannedDate: $plannedDate')
           ..write(')'))
         .toString();
   }
@@ -875,6 +982,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     collectionId,
     status,
     createdAt,
+    plannedDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -887,7 +995,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.duration == this.duration &&
           other.collectionId == this.collectionId &&
           other.status == this.status &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.plannedDate == this.plannedDate);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -899,6 +1008,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<int?> collectionId;
   final Value<EntryStatus> status;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> plannedDate;
   const EntriesCompanion({
     this.id = const Value.absent(),
     this.content = const Value.absent(),
@@ -908,6 +1018,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.collectionId = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.plannedDate = const Value.absent(),
   });
   EntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -918,6 +1029,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.collectionId = const Value.absent(),
     required EntryStatus status,
     this.createdAt = const Value.absent(),
+    this.plannedDate = const Value.absent(),
   }) : content = Value(content),
        type = Value(type),
        status = Value(status);
@@ -930,6 +1042,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<int>? collectionId,
     Expression<int>? status,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? plannedDate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -940,6 +1053,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (collectionId != null) 'collection_id': collectionId,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
+      if (plannedDate != null) 'planned_date': plannedDate,
     });
   }
 
@@ -952,6 +1066,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<int?>? collectionId,
     Value<EntryStatus>? status,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? plannedDate,
   }) {
     return EntriesCompanion(
       id: id ?? this.id,
@@ -962,6 +1077,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       collectionId: collectionId ?? this.collectionId,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      plannedDate: plannedDate ?? this.plannedDate,
     );
   }
 
@@ -996,6 +1112,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (plannedDate.present) {
+      map['planned_date'] = Variable<DateTime>(plannedDate.value);
+    }
     return map;
   }
 
@@ -1009,7 +1128,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('duration: $duration, ')
           ..write('collectionId: $collectionId, ')
           ..write('status: $status, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('plannedDate: $plannedDate')
           ..write(')'))
         .toString();
   }
@@ -1050,6 +1170,7 @@ typedef $$CollectionsTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
       Value<int?> reminderMinutesSinceMidnight,
+      Value<int?> habitWeekdays,
     });
 typedef $$CollectionsTableUpdateCompanionBuilder =
     CollectionsCompanion Function({
@@ -1060,6 +1181,7 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastGeneratedDate,
       Value<int?> reminderMinutesSinceMidnight,
+      Value<int?> habitWeekdays,
     });
 
 final class $$CollectionsTableReferences
@@ -1135,6 +1257,11 @@ class $$CollectionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> entriesRefs(
     Expression<bool> Function($$EntriesTableFilterComposer f) f,
   ) {
@@ -1204,6 +1331,11 @@ class $$CollectionsTableOrderingComposer
     column: $table.reminderMinutesSinceMidnight,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CollectionsTableAnnotationComposer
@@ -1240,6 +1372,11 @@ class $$CollectionsTableAnnotationComposer
 
   GeneratedColumn<int> get reminderMinutesSinceMidnight => $composableBuilder(
     column: $table.reminderMinutesSinceMidnight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get habitWeekdays => $composableBuilder(
+    column: $table.habitWeekdays,
     builder: (column) => column,
   );
 
@@ -1305,6 +1442,7 @@ class $$CollectionsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
                 Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+                Value<int?> habitWeekdays = const Value.absent(),
               }) => CollectionsCompanion(
                 id: id,
                 name: name,
@@ -1313,6 +1451,7 @@ class $$CollectionsTableTableManager
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
                 reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
+                habitWeekdays: habitWeekdays,
               ),
           createCompanionCallback:
               ({
@@ -1323,6 +1462,7 @@ class $$CollectionsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastGeneratedDate = const Value.absent(),
                 Value<int?> reminderMinutesSinceMidnight = const Value.absent(),
+                Value<int?> habitWeekdays = const Value.absent(),
               }) => CollectionsCompanion.insert(
                 id: id,
                 name: name,
@@ -1331,6 +1471,7 @@ class $$CollectionsTableTableManager
                 createdAt: createdAt,
                 lastGeneratedDate: lastGeneratedDate,
                 reminderMinutesSinceMidnight: reminderMinutesSinceMidnight,
+                habitWeekdays: habitWeekdays,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -1400,6 +1541,7 @@ typedef $$EntriesTableCreateCompanionBuilder =
       Value<int?> collectionId,
       required EntryStatus status,
       Value<DateTime> createdAt,
+      Value<DateTime?> plannedDate,
     });
 typedef $$EntriesTableUpdateCompanionBuilder =
     EntriesCompanion Function({
@@ -1411,6 +1553,7 @@ typedef $$EntriesTableUpdateCompanionBuilder =
       Value<int?> collectionId,
       Value<EntryStatus> status,
       Value<DateTime> createdAt,
+      Value<DateTime?> plannedDate,
     });
 
 final class $$EntriesTableReferences
@@ -1478,6 +1621,11 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1549,6 +1697,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CollectionsTableOrderingComposer get collectionId {
     final $$CollectionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1602,6 +1755,11 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get plannedDate => $composableBuilder(
+    column: $table.plannedDate,
+    builder: (column) => column,
+  );
 
   $$CollectionsTableAnnotationComposer get collectionId {
     final $$CollectionsTableAnnotationComposer composer = $composerBuilder(
@@ -1663,6 +1821,7 @@ class $$EntriesTableTableManager
                 Value<int?> collectionId = const Value.absent(),
                 Value<EntryStatus> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> plannedDate = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
                 content: content,
@@ -1672,6 +1831,7 @@ class $$EntriesTableTableManager
                 collectionId: collectionId,
                 status: status,
                 createdAt: createdAt,
+                plannedDate: plannedDate,
               ),
           createCompanionCallback:
               ({
@@ -1683,6 +1843,7 @@ class $$EntriesTableTableManager
                 Value<int?> collectionId = const Value.absent(),
                 required EntryStatus status,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> plannedDate = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
                 content: content,
@@ -1692,6 +1853,7 @@ class $$EntriesTableTableManager
                 collectionId: collectionId,
                 status: status,
                 createdAt: createdAt,
+                plannedDate: plannedDate,
               ),
           withReferenceMapper: (p0) => p0
               .map(

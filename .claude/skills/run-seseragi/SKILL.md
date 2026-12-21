@@ -1,9 +1,9 @@
 ---
-name: run-adhd-bujo
-description: Launch and drive the adhd_bujo Flutter Windows desktop app for manual verification, screenshots, and coordinate-based UI automation. Use whenever asked to run, test, screenshot, or verify a UI change in adhd_bujo actually works on Windows.
+name: run-seseragi
+description: Launch and drive the Seseragi Flutter Windows desktop app for manual verification, screenshots, and coordinate-based UI automation. Use whenever asked to run, test, screenshot, or verify a UI change in Seseragi actually works on Windows.
 ---
 
-# Running and driving adhd_bujo (Windows desktop)
+# Running and driving Seseragi (Windows desktop)
 
 This app has no populated accessibility/semantics tree on Windows (see
 "Why coordinate-based" below), so verification is screenshot-driven:
@@ -24,7 +24,7 @@ transiently lock files the build tries to delete/rewrite, producing:
 retry the build; it's transient.
 
 The built exe lands at
-`build\windows\x64\runner\Debug\adhd_bujo.exe`.
+`build\windows\x64\runner\Debug\seseragi.exe`.
 
 ## 2. Launch
 
@@ -40,16 +40,16 @@ independent of the shell that launched it:
 
 ```bash
 cd /c/Users/jrvpa/adhd_bujo/build/windows/x64/runner/Debug
-./adhd_bujo.exe > /dev/null 2>&1 &
+./seseragi.exe > /dev/null 2>&1 &
 disown
 sleep 2
-tasklist 2>/dev/null | grep -i adhd_bujo   # confirm it's alive
+tasklist 2>/dev/null | grep -i seseragi   # confirm it's alive
 ```
 
 If it's already running from a previous session, no need to relaunch —
 just rebuild (which overwrites the exe on disk; the *running* instance
 keeps executing the old code until you kill and relaunch it) and then
-stop the old process (`taskkill /F /IM adhd_bujo.exe` via PowerShell,
+stop the old process (`taskkill /F /IM seseragi.exe` via PowerShell,
 or find the PID via `tasklist` and kill it) before starting the fresh
 build, or your driver actions will be exercising stale code.
 
@@ -61,7 +61,7 @@ detects an active screen reader. Querying it via
 a focus-changed event subscription, returns only:
 
 ```
-[ControlType.Window] Name='adhd_bujo'
+[ControlType.Window] Name='Seseragi'
   [ControlType.Pane] Name='FLUTTERVIEW'
 ```
 
@@ -77,7 +77,7 @@ instead.
 Dot-source it, then call its functions from PowerShell:
 
 ```powershell
-. C:\Users\jrvpa\adhd_bujo\.claude\skills\run-adhd-bujo\driver.ps1
+. C:\Users\jrvpa\adhd_bujo\.claude\skills\run-seseragi\driver.ps1
 
 Get-BujoWindow                                   # finds + foregrounds the window
 Invoke-BujoScreenshot -Path C:\scratch\shot.png  # crops to the app's client area

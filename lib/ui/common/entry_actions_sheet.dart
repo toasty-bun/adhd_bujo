@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
 import 'entry_actions.dart';
@@ -20,10 +20,16 @@ Future<EntryAction?> showEntryActionsSheet(BuildContext context, Entry entry) {
               ),
               onTap: () => Navigator.pop(context, EntryAction.toggleStatus),
             ),
-            ListTile(
-              title: const Text('Migrate'),
-              onTap: () => Navigator.pop(context, EntryAction.migrate),
-            ),
+            if (canMigrateToToday(entry))
+              ListTile(
+                title: const Text('Move to today'),
+                onTap: () => Navigator.pop(context, EntryAction.migrate),
+              ),
+            if (canMoveToDay(entry))
+              ListTile(
+                title: const Text('Move to another day…'),
+                onTap: () => Navigator.pop(context, EntryAction.moveToDay),
+              ),
             ListTile(
               title: const Text('Drop'),
               onTap: () => Navigator.pop(context, EntryAction.drop),

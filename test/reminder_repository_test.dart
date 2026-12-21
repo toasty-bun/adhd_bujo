@@ -1,6 +1,6 @@
-import 'package:adhd_bujo/data/database.dart';
-import 'package:adhd_bujo/data/repositories/collection_repository.dart';
-import 'package:adhd_bujo/data/repositories/entry_repository.dart';
+import 'package:seseragi/data/database.dart';
+import 'package:seseragi/data/repositories/collection_repository.dart';
+import 'package:seseragi/data/repositories/entry_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

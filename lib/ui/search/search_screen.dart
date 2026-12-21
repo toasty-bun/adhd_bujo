@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database.dart';
+import '../../providers/collection_providers.dart';
 import '../../providers/entry_providers.dart';
+import '../../util/date_format.dart';
+import '../common/day_entries.dart';
 import '../common/entry_actions.dart';
 import '../rapid_log/widgets/entry_tile.dart';
 import 'search_match.dart';
@@ -101,8 +104,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     final entry = results[index];
                     return EntryTile(
                       entry: entry,
+                      contextLabel: formatRelativeDay(entryDay(entry)),
+                      collection: ref.watch(
+                        collectionsByIdProvider,
+                      )[entry.collectionId],
                       onAction: (action) =>
-                          applyEntryAction(ref, entry, action),
+                          applyEntryAction(context, ref, entry, action),
                     );
                   },
                 );

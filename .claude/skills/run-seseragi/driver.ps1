@@ -1,6 +1,6 @@
-# adhd_bujo Windows UI driver
+# Seseragi Windows UI driver
 #
-# Coordinate + screenshot based automation for the adhd_bujo Flutter Windows
+# Coordinate + screenshot based automation for the Seseragi Flutter Windows
 # desktop app. Flutter's accessibility/semantics tree does not populate on
 # Windows unless a screen reader is active, so this drives the app by
 # clicking/typing at known coordinates within the app's client area and
@@ -71,7 +71,7 @@ $script:SWP_SHOWWINDOW = 0x0040
 
 function Get-BujoWindow {
   <#
-    Finds the running adhd_bujo.exe window and brings it to the foreground.
+    Finds the running seseragi.exe window and brings it to the foreground.
 
     Windows blocks SetForegroundWindow from a background process (like this
     PowerShell automation) unless the caller recently had real keyboard
@@ -81,9 +81,9 @@ function Get-BujoWindow {
     the z-order is a belt-and-braces fallback in case focus-stealing
     prevention still blocks true activation.
   #>
-  $proc = Get-Process -Name adhd_bujo -ErrorAction Stop
+  $proc = Get-Process -Name seseragi -ErrorAction Stop
   if ($proc.MainWindowHandle -eq [IntPtr]::Zero) {
-    throw "adhd_bujo process found (PID $($proc.Id)) but has no main window handle."
+    throw "Seseragi process found (PID $($proc.Id)) but has no main window handle."
   }
   $hwnd = $proc.MainWindowHandle
 
@@ -142,7 +142,7 @@ function Invoke-BujoScreenshot {
     $width = $right - $left
     $height = $bottom - $top
   } else {
-    $proc = Get-Process -Name adhd_bujo -ErrorAction Stop
+    $proc = Get-Process -Name seseragi -ErrorAction Stop
     $rect = Get-BujoClientRect -Process $proc
     $left = $rect.Left
     $top = $rect.Top

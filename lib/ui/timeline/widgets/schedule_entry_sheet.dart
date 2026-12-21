@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/database.dart';
 import '../../../providers/entry_providers.dart';
 import '../../../util/date_format.dart';
+import '../../../util/duration_options.dart';
 
-const _durationOptions = [15, 30, 45, 60, 90, 120];
 
 Future<void> showScheduleEntrySheet(
   BuildContext context,
@@ -113,7 +113,7 @@ class _ScheduleEntrySheetState extends State<_ScheduleEntrySheet> {
               const SizedBox(width: 12),
               DropdownButton<int>(
                 value: _duration,
-                items: _durationOptions
+                items: defaultDurationOptions
                     .map(
                       (minutes) => DropdownMenuItem(
                         value: minutes,

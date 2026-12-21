@@ -1,19 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/database.dart';
 import '../../../providers/collection_providers.dart';
-
-const _palette = <Color>[
-  Color(0xFFE53935),
-  Color(0xFFFB8C00),
-  Color(0xFFFDD835),
-  Color(0xFF43A047),
-  Color(0xFF00ACC1),
-  Color(0xFF1E88E5),
-  Color(0xFF8E24AA),
-  Color(0xFF6D4C41),
-];
+import '../../../util/habit_days.dart';
+import 'collection_palette.dart';
+import 'weekday_chips.dart';
 
 Future<void> showCreateCollectionSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet<void>(
@@ -29,14 +21,14 @@ class _CreateCollectionSheet extends StatefulWidget {
   final WidgetRef ref;
 
   @override
-  State<_CreateCollectionSheet> createState() =>
-      _CreateCollectionSheetState();
+  State<_CreateCollectionSheet> createState() => _CreateCollectionSheetState();
 }
 
 class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
   final _controller = TextEditingController();
-  var _color = _palette.first;
+  var _color = collectionPalette.first;
   var _templateType = CollectionTemplateType.custom;
+  var _habitDays = {...everyWeekday};
 
   @override
   void dispose() {
@@ -48,10 +40,15 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
 
-    await widget.ref.read(collectionRepositoryProvider).createCollection(
+    await widget.ref
+        .read(collectionRepositoryProvider)
+        .createCollection(
           name: name,
           color: _color.toARGB32(),
           templateType: _templateType,
+          habitWeekdays: _templateType == CollectionTemplateType.habit
+              ? _habitDays
+              : null,
         );
 
     if (mounted) Navigator.pop(context);
@@ -83,23 +80,9 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _palette.map((color) {
-              final selected = color.toARGB32() == _color.toARGB32();
-              return GestureDetector(
-                key: Key('paletteColor_${color.toARGB32()}'),
-                onTap: () => setState(() => _color = color),
-                child: CircleAvatar(
-                  backgroundColor: color,
-                  radius: 16,
-                  child: selected
-                      ? const Icon(Icons.check, color: Colors.white, size: 18)
-                      : null,
-                ),
-              );
-            }).toList(),
+          CollectionColorPicker(
+            selected: _color,
+            onChanged: (color) => setState(() => _color = color),
           ),
           const SizedBox(height: 12),
           SegmentedButton<CollectionTemplateType>(
@@ -118,6 +101,22 @@ class _CreateCollectionSheetState extends State<_CreateCollectionSheet> {
             onSelectionChanged: (selection) =>
                 setState(() => _templateType = selection.first),
           ),
+          const SizedBox(height: 4),
+          Text(
+            describeCollectionKind(
+              _templateType == CollectionTemplateType.habit,
+            ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (_templateType == CollectionTemplateType.habit) ...[
+            const SizedBox(height: 12),
+            Text('Repeats on', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            WeekdayChips(
+              selected: _habitDays,
+              onChanged: (days) => setState(() => _habitDays = days),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(onPressed: _submit, child: const Text('Create')),
         ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/database.dart';
@@ -11,12 +11,14 @@ class TimelineEntryBlock extends ConsumerWidget {
     super.key,
     required this.entry,
     required this.left,
+    required this.width,
     required this.top,
     required this.height,
   });
 
   final Entry entry;
   final double left;
+  final double width;
   final double top;
   final double height;
 
@@ -39,7 +41,7 @@ class TimelineEntryBlock extends ConsumerWidget {
     return Positioned(
       top: top,
       left: left,
-      right: 8,
+      width: width,
       height: height,
       child: Opacity(
         opacity: faded ? 0.6 : 1,
@@ -54,7 +56,9 @@ class TimelineEntryBlock extends ConsumerWidget {
             ),
             onLongPress: () async {
               final action = await showEntryActionsSheet(context, entry);
-              if (action != null) await applyEntryAction(ref, entry, action);
+              if (action != null && context.mounted) {
+                await applyEntryAction(context, ref, entry, action);
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

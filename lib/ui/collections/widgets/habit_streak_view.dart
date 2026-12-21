@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../util/date_format.dart';
 import '../../../util/habit_streak.dart';
@@ -34,10 +34,9 @@ class HabitStreakView extends StatelessWidget {
               const SizedBox(width: 16),
               Text(
                 'Best: ${stats.longestStreak}',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -49,12 +48,18 @@ class HabitStreakView extends StatelessWidget {
               final day = entry.key;
               final done = entry.value;
               final isToday = isSameDay(day, today);
+              // A day off: faded, so a gap in the grid isn't read as a miss.
+              final dayOff = !done && stats.recentScheduled[day] == false;
               return Container(
                 key: ValueKey('habitDay_${day.toIso8601String()}'),
                 width: 16,
                 height: 16,
                 decoration: BoxDecoration(
-                  color: done ? scheme.primary : scheme.surfaceContainerHighest,
+                  color: done
+                      ? scheme.primary
+                      : dayOff
+                      ? scheme.surfaceContainerLow
+                      : scheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(4),
                   border: isToday
                       ? Border.all(color: scheme.primary, width: 2)
