@@ -14,6 +14,18 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 if (hasReleaseKeystore) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+    // A key.properties that exists but is incomplete (empty, misspelled key,
+    // wrong encoding) must fail loudly rather than silently signing with debug.
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "android/key.properties is missing or has empty values for: " +
+                missing.joinToString(", ") +
+                ". Fill in all four keys (see README, \"Release signing\"), " +
+                "or delete the file to build with the debug key."
+        )
+    }
 }
 
 android {
