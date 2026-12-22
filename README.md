@@ -171,6 +171,49 @@ lib/
 test/            unit, repository, migration and widget tests
 ```
 
+## Release signing
+
+Release builds of the Android app are signed with an **upload key** that lives
+only on your machine. Without one, `android/app/build.gradle.kts` falls back to
+the debug key, so `flutter run --release` and CI still work, but that build
+can't be uploaded to Google Play.
+
+1. Generate the upload key (once, and back it up somewhere safe; keep it out of
+   the repository):
+
+   ```bash
+   keytool -genkey -v -keystore ~/upload-keystore.jks -storetype JKS \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+2. Create `android/key.properties` (git-ignored, as are `*.jks`):
+
+   ```properties
+   storePassword=<password you chose>
+   keyPassword=<password you chose>
+   keyAlias=upload
+   storeFile=/absolute/path/to/upload-keystore.jks
+   ```
+
+   A relative `storeFile` is resolved against the `android/` folder.
+
+3. Build the bundle Google Play wants:
+
+   ```bash
+   flutter build appbundle
+   ```
+
+   The result is `build/app/outputs/bundle/release/app-release.aab`.
+
+Enrol in **Play App Signing** when you create the app in the Play Console:
+Google keeps the real app signing key and re-signs what you upload, so the key
+above is only an upload key. If it is ever lost or leaked, you can ask Play
+support to reset it, which would not be possible if it were the app signing
+key.
+
+The application id `io.github.toastybun.seseragi` is permanent once the app is
+published (see Naming), so be sure before the first upload.
+
 ## Windows development
 
 `.claude/skills/run-seseragi` describes how to build, launch and drive the
