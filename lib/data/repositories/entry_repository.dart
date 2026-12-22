@@ -31,6 +31,7 @@ class EntryRepository {
         plannedDate: Value(plannedDate == null ? null : dateOnly(plannedDate)),
         duration: Value(duration),
         collectionId: Value(collectionId),
+        createdAt: Value(_clock()),
       ),
     );
   }
@@ -161,6 +162,7 @@ class EntryRepository {
           timestamp: Value(newTimestamp ?? _sameTimeToday(original.timestamp)),
           duration: Value(original.duration),
           collectionId: Value(original.collectionId),
+          createdAt: Value(_clock()),
         ),
       );
     });
