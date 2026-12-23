@@ -78,6 +78,11 @@ account, no server and no network access.
   about to replace, so a restore can be undone. These are listed on the same
   screen. They protect against mistakes inside the app, not against losing the
   device, so export a file now and then too.
+  On Android the database, settings and these backups are also covered by
+  Android Auto Backup (Google Drive, if the person has device backup on) and
+  copied to a new phone during setup, so a new device gets the journal back
+  without any steps (`android/app/src/main/res/xml/`). Nothing is sent by the
+  app itself, and it keeps no network access.
 
 Entries follow bullet-journal conventions: tasks (•), events (○) and notes
 (–), each open, done, migrated or dropped.
