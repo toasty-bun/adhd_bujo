@@ -75,9 +75,10 @@ class UnscheduledPanel extends ConsumerWidget {
                   ?.copyWith(color: theme.colorScheme.primary),
             ),
           ),
-          // About three rows; more scroll, so the grid below keeps its room.
+          // About three rows (each at least the 48 dp touch-target height);
+          // more scroll, so the grid below keeps its room.
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 132),
+            constraints: const BoxConstraints(maxHeight: 168),
             child: ListView(
               shrinkWrap: true,
               padding: EdgeInsets.zero,
@@ -85,8 +86,6 @@ class UnscheduledPanel extends ConsumerWidget {
                 for (final task in tasks)
                   ListTile(
                     key: Key('unscheduledTask_${task.id}'),
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
                     title: Text(
                       task.content,
                       maxLines: 1,

@@ -30,20 +30,32 @@ class CollectionColorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Each swatch is drawn 32 dp wide but sits in a 48 dp touch target, the
+    // smallest Android recommends, so neighbouring colors are hard to mix up.
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
       children: [
         for (final color in collectionPalette)
-          GestureDetector(
-            key: Key('paletteColor_${color.toARGB32()}'),
-            onTap: () => onChanged(color),
-            child: CircleAvatar(
-              backgroundColor: color,
-              radius: 16,
-              child: color.toARGB32() == selected.toARGB32()
-                  ? const Icon(Icons.check, color: Colors.white, size: 18)
-                  : null,
+          Semantics(
+            button: true,
+            selected: color.toARGB32() == selected.toARGB32(),
+            label: 'Color',
+            child: GestureDetector(
+              key: Key('paletteColor_${color.toARGB32()}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(color),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: CircleAvatar(
+                    backgroundColor: color,
+                    radius: 16,
+                    child: color.toARGB32() == selected.toARGB32()
+                        ? const Icon(Icons.check, color: Colors.white, size: 18)
+                        : null,
+                  ),
+                ),
+              ),
             ),
           ),
       ],
