@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: what Auto Backup (Google Drive) saves and restores.
+     The app keeps everything in getApplicationDocumentsDirectory(), which on
+     Android is <app data>/app_flutter (the "root" domain). Naming these paths
+     makes everything else (shared preferences, caches) stay out of the backup.
+     The three database files are listed together so a restore never gets a
+     database without its write-ahead log. -->
+<full-backup-content>
+    <include domain="root" path="app_flutter/adhd_bujo.sqlite" />
+    <include domain="root" path="app_flutter/adhd_bujo.sqlite-wal" />
+    <include domain="root" path="app_flutter/adhd_bujo.sqlite-shm" />
+    <include domain="root" path="app_flutter/settings.json" />
+    <include domain="root" path="app_flutter/backups" />
+</full-backup-content>

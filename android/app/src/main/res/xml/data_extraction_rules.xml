@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: the same files for cloud backup and for copying to a
+     new phone. See backup_rules.xml for why these paths. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite" />
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite-wal" />
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite-shm" />
+        <include domain="root" path="app_flutter/settings.json" />
+        <include domain="root" path="app_flutter/backups" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite" />
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite-wal" />
+        <include domain="root" path="app_flutter/adhd_bujo.sqlite-shm" />
+        <include domain="root" path="app_flutter/settings.json" />
+        <include domain="root" path="app_flutter/backups" />
+    </device-transfer>
+</data-extraction-rules>
